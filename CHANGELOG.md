@@ -16,6 +16,8 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-01
+
 ### Added
 
 - **`ui-file-upload-list` : la liste des fichiers de l'application** (FSHSP-274). Elle reçoit
