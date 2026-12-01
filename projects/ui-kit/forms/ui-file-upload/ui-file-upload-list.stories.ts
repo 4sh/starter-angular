@@ -1,49 +1,59 @@
 import type { Meta, StoryObj } from '@storybook/angular';
 import { componentWrapperDecorator, moduleMetadata } from '@storybook/angular';
-import { UiFileUploadList } from '@4sh/ui-kit/forms/ui-file-upload';
-import { UiUploadFile, UiUploadStatus } from '@4sh/ui-kit/forms/ui-file-upload';
+import { storedUploadFile, UiFileUploadList, UiUploadFile } from '@4sh/ui-kit/forms/ui-file-upload';
 
-/** Builds a sample UiUploadFile for the isolated row stories. */
-function sample(
-  name: string,
-  size: number,
-  status: UiUploadStatus = 'pending',
-  extra: Partial<UiUploadFile> = {},
-): UiUploadFile {
-  return {
-    id: name,
-    file: new File([], name),
-    name,
-    size,
-    type: '',
-    status,
+/** An app's files: two stored, one uploading, one failed. */
+const FILES: UiUploadFile[] = [
+  storedUploadFile({
+    id: 'srv-1',
+    name: 'contrat-signe.pdf',
+    size: 1_258_291,
+    type: 'application/pdf',
+  }),
+  storedUploadFile({ id: 'srv-2', name: 'piece-identite.jpg', size: 734_003, type: 'image/jpeg' }),
+  {
+    id: 'up-1',
+    name: 'releve-bancaire.pdf',
+    size: 2_097_152,
+    type: 'application/pdf',
+    status: 'uploading',
+    progress: 45,
+  },
+  {
+    id: 'up-2',
+    name: 'archive.zip',
+    size: 52_000_000,
+    type: 'application/zip',
+    status: 'error',
     progress: 0,
-    ...extra,
-  };
-}
-
-// Tiny inline SVG used as a fake image thumbnail.
-const THUMB =
-  'data:image/svg+xml;utf8,' +
-  encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="%237c3aed"/><circle cx="40" cy="40" r="22" fill="%23fbbf24"/></svg>',
-  );
+    error: 'Erreur 500',
+  },
+];
 
 const meta: Meta<UiFileUploadList> = {
   title: 'Components/ui/forms/ui-file-upload-list',
   component: UiFileUploadList,
   decorators: [
     moduleMetadata({ imports: [UiFileUploadList] }),
-    componentWrapperDecorator((story) => `<div style="width: 340px">${story}</div>`),
+    componentWrapperDecorator(
+      (story) => `<div style="width: 400px; max-width: 90vw">${story}</div>`,
+    ),
   ],
   parameters: {
     layout: 'centered',
+    // No dedicated Figma component: the list stacks the file-row component (ui-file-upload-item).
     design: {
       type: 'figma',
       url: 'https://www.figma.com/design/GZww5hdUA49LB8XWeWP6tl/-Projet----UI-Kit?node-id=155-2563&t=inUHXSiILDu9zvad-1',
     },
   },
   argTypes: {
+    files: {
+      control: false,
+      description:
+        "Fichiers à lister, dans l'ordre (enregistrés, envois en cours, échecs). L'application les détient.",
+      table: { type: { summary: 'readonly UiUploadFile[]' }, defaultValue: { summary: '[]' } },
+    },
     size: {
       control: { type: 'inline-radio' },
       options: ['default', 'small'],
@@ -51,89 +61,115 @@ const meta: Meta<UiFileUploadList> = {
     },
     removable: {
       control: { type: 'boolean' },
+      description: 'Affiche le bouton de suppression de chaque ligne.',
       table: { type: { summary: 'boolean' }, defaultValue: { summary: 'true' } },
     },
     openable: {
       control: { type: 'boolean' },
-      description: 'Rend le nom du fichier cliquable : il émet `open`.',
+      description:
+        'Rend cliquable le nom de chaque fichier envoyé ou enregistré (`completed`) : il émet `open`. Jamais sur un envoi en cours ou en échec.',
       table: { type: { summary: 'boolean' }, defaultValue: { summary: 'false' } },
+    },
+    showTotal: {
+      control: { type: 'boolean' },
+      description:
+        'Affiche le nombre de fichiers et la taille totale sous la liste, fichiers en échec exclus.',
+      table: { type: { summary: 'boolean' }, defaultValue: { summary: 'false' } },
+    },
+    fileActionsTemplate: {
+      control: false,
+      description:
+        'Actions supplémentaires sur chaque ligne, à côté de la corbeille (contexte : `{ $implicit: UiUploadFile, remove, open }`).',
+      table: { type: { summary: 'TemplateRef<unknown>' }, defaultValue: { summary: 'undefined' } },
+    },
+    ariaLabel: {
+      control: false,
+      description: 'Nom accessible de la liste.',
+      table: { type: { summary: 'string' }, defaultValue: { summary: 'undefined' } },
+    },
+    totalLabel: {
+      control: false,
+      description:
+        'Total sous la liste (`showTotal`), où `{0}` est le nombre de fichiers et `{1}` la taille totale.',
+      table: { type: { summary: 'string' }, defaultValue: { summary: '"{0} fichiers · {1}"' } },
     },
     openLabel: {
       control: false,
-      description: 'Nom accessible du nom cliquable (`openable`), où `{0}` est le nom du fichier.',
+      description:
+        "Nom accessible d'un nom cliquable (`openable`), où `{0}` est le nom du fichier.",
       table: { type: { summary: 'string' }, defaultValue: { summary: '"Ouvrir {0}"' } },
-    },
-    file: {
-      control: false,
-      description: 'Fichier à afficher (nom, taille, statut, progression, aperçu). Requis.',
-      table: { type: { summary: 'UiUploadFile' } },
-    },
-    icon: {
-      control: false,
-      description: 'Icône FontAwesome pour les fichiers qui ne sont pas des images.',
-      table: { type: { summary: 'string' }, defaultValue: { summary: '"file"' } },
     },
     removeAriaLabel: {
       control: false,
       description:
-        'Nom accessible du bouton de suppression (texte brut : le nom du fichier est ajouté dans le template).',
+        "Nom accessible d'un bouton de suppression (texte brut : le nom du fichier est ajouté).",
       table: { type: { summary: 'string' }, defaultValue: { summary: '"Supprimer le fichier"' } },
     },
     failedLabel: {
       control: false,
-      description: "Texte d'erreur de repli quand le fichier ne porte aucun message.",
+      description: "Texte d'erreur de repli quand un fichier en échec ne porte aucun message.",
       table: { type: { summary: 'string' }, defaultValue: { summary: '"Échec"' } },
     },
     uploadingLabel: {
       control: false,
-      description: "Nom accessible du spinner d'envoi, où `{0}` est le nom du fichier.",
+      description: "Nom accessible du spinner d'envoi d'une ligne, où `{0}` est le nom du fichier.",
       table: { type: { summary: 'string' }, defaultValue: { summary: '"Téléversement de {0}"' } },
     },
     progressLabel: {
       control: false,
-      description: 'Nom accessible de la barre de progression, où `{0}` est le nom du fichier.',
+      description:
+        "Nom accessible de la barre de progression d'une ligne, où `{0}` est le nom du fichier.",
       table: {
         type: { summary: 'string' },
         defaultValue: { summary: '"Progression du téléversement de {0}"' },
       },
     },
+    open: {
+      control: false,
+      description: 'Un nom de fichier a été activé (`openable`, fichier `completed` uniquement).',
+      table: { type: { summary: 'UiUploadFile' } },
+    },
+    remove: {
+      control: false,
+      description:
+        "Le bouton de suppression d'une ligne a été activé : l'application retire le fichier.",
+      table: { type: { summary: 'UiUploadFile' } },
+    },
   },
-  args: { size: 'default', removable: true },
+  args: { files: FILES, size: 'default', removable: true, openable: true, showTotal: true },
 };
 
 export default meta;
 type Story = StoryObj<UiFileUploadList>;
 
-export const Default: Story = { args: { file: sample('rapport-annuel.pdf', 2_621_440) } };
+/**
+ * Pièces enregistrées, envoi en cours et échec. Seuls les fichiers envoyés ou enregistrés ont un
+ * nom cliquable, et le total ne compte pas l'échec.
+ */
+export const Default: Story = {};
 
-export const Small: Story = { args: { size: 'small', file: sample('note.txt', 4096) } };
-
-/** Pendant le téléversement : le marqueur bascule sur `ui-spinner` + barre de progression. */
-export const Uploading: Story = {
-  args: { file: sample('video-demo.mp4', 18_400_000, 'uploading', { progress: 62 }) },
-};
-
-/** Échec : icône + message d'erreur, styles d'erreur via tokens. */
-export const ErrorState: Story = {
-  args: { file: sample('archive.zip', 52_000_000, 'error', { error: 'Fichier trop volumineux' }) },
-};
+export const Small: Story = { args: { size: 'small' } };
 
 /**
- * Nom cliquable (`openable` → `open`) et action projetée à côté de la corbeille.
- * Un fichier déjà enregistré n'a pas de `File` : seul son nom, sa taille et son id comptent.
+ * L'application décide de ce que font `open` et `remove` : ici, la liste est retirée localement
+ * et une action « Voir » s'ajoute aux fichiers enregistrés (`fileActionsTemplate`).
  */
-export const Openable: Story = {
+export const WithActions: Story = {
   render: (args) => ({
     props: {
       ...args,
-      file: { ...sample('contrat-signe.pdf', 1_258_291, 'completed'), file: undefined },
       lastOpened: '',
+      without: (list: UiUploadFile[], file: UiUploadFile) => list.filter((f) => f.id !== file.id),
     },
     template: `
-      <ui-file-upload-list [file]="file" [size]="size" [removable]="removable" [openable]="true"
-        (open)="lastOpened = $event.name">
-        <button type="button" class="sb-see" (click)="lastOpened = file.name">Voir</button>
-      </ui-file-upload-list>
+      <ui-file-upload-list [files]="files" [size]="size" [removable]="removable"
+        [openable]="openable" [showTotal]="showTotal" [fileActionsTemplate]="actions"
+        (open)="lastOpened = $event.name" (remove)="files = without(files, $event)" />
+      <ng-template #actions let-f let-open="open">
+        @if (f.status === 'completed') {
+          <button type="button" class="sb-see" (click)="open(f)">Voir</button>
+        }
+      </ng-template>
       <p style="margin-top: 8px; color: var(--global-text-muted)">Ouvert : {{ lastOpened || '—' }}</p>
       <style>
         .sb-see { padding:2px 8px; border:none; border-radius:6px; background:transparent;
@@ -143,7 +179,5 @@ export const Openable: Story = {
   }),
 };
 
-/** Image avec vignette (object URL). */
-export const ImageThumbnail: Story = {
-  args: { file: sample('photo.jpg', 843_776, 'completed', { objectUrl: THUMB }) },
-};
+/** Aucun fichier : la liste ne rend rien, sauf le total s'il est demandé. */
+export const Empty: Story = { args: { files: [] } };

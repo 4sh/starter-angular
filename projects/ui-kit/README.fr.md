@@ -188,8 +188,8 @@ import { UiIcon } from '@4sh/ui-kit/base/ui-icon';
 famille ci-dessous est littéralement le segment de chemin, en minuscules :
 `@4sh/ui-kit/actions/ui-button`, `@4sh/ui-kit/forms/ui-select`,
 `@4sh/ui-kit/forms/ui-datepicker`…
-(61 composants au total — `ui-file-upload-list` est livré dans
-`ui-file-upload`, dont il consomme le modèle.)
+(62 composants au total — `ui-file-upload-list` et `ui-file-upload-item` sont livrés
+dans `ui-file-upload`, dont ils consomment le modèle.)
 
 | Famille      | Entry points                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

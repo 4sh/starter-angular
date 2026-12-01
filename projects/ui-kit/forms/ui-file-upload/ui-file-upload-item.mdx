@@ -1,0 +1,66 @@
+import { Meta, Canvas, ArgTypes } from '@storybook/addon-docs/blocks';
+import { ConfigTable } from '../../../../storybook/blocks/config-table';
+import * as ItemStories from './ui-file-upload-item.stories';
+
+<Meta of={ItemStories} />
+
+# ui-file-upload-item
+
+Ligne de fichier — l'**unité répétée** d'une liste de téléversement (miroir du
+composant Figma), utilisable seule.
+[ui-file-upload-list](?path=/docs/components-ui-forms-ui-file-upload-list--docs) en empile
+une par fichier. Présentationnelle : vignette (images) ou icône de
+fichier, nom + taille/état, bouton de suppression. Pendant le téléversement, le
+marqueur bascule sur `ui-spinner` et une barre de progression apparaît.
+
+Avec `openable`, le nom d'un fichier envoyé ou enregistré (`completed`) devient un bouton qui
+émet `open` (aperçu, téléchargement). Un fichier en attente, en cours d'envoi ou en échec n'a
+rien à ouvrir : son nom reste du texte.
+Le contenu projeté dans la ligne s'insère à côté de la corbeille, pour d'autres actions.
+
+<Canvas of={ItemStories.Default} />
+
+## API
+
+<ArgTypes of={ItemStories} />
+
+## États
+
+<Canvas of={ItemStories.Uploading} />
+<Canvas of={ItemStories.ErrorState} />
+<Canvas of={ItemStories.ImageThumbnail} />
+<Canvas of={ItemStories.Small} />
+<Canvas of={ItemStories.Openable} />
+
+## Accessibilité
+
+<table className="doc-table">
+  <thead>
+    <tr>
+      <th>Point</th>
+      <th>Implémentation</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Suppression</strong></td>
+      <td>Vrai <code>&lt;button&gt;</code> avec <code>aria-label</code> incluant le nom du fichier.</td>
+    </tr>
+    <tr>
+      <td><strong>Nom cliquable</strong></td>
+      <td>Avec <code>openable</code> et un fichier <code>completed</code>, vrai <code>&lt;button&gt;</code> dont le nom accessible (<code>openLabel</code>, « Ouvrir {0} ») contient le nom affiché ; anneau de focus distinct du survol.</td>
+    </tr>
+    <tr>
+      <td><strong>Progression</strong></td>
+      <td>Barre <code>role="progressbar"</code> (<code>aria-valuenow</code>/<code>min</code>/<code>max</code>) ; <code>ui-spinner</code> en région <code>status</code>.</td>
+    </tr>
+    <tr>
+      <td><strong>Vignette</strong></td>
+      <td>Décorative (<code>alt=""</code>) — le nom du fichier reste le texte lu.</td>
+    </tr>
+  </tbody>
+</table>
+
+## Theming
+
+<ConfigTable of="ui-file-upload-item" />

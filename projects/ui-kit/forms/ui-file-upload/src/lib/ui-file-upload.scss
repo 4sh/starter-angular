@@ -13,7 +13,7 @@
 $stroke-width: var(--ui-file-upload-stroke-width, #{utils.$form-field-stroke-width});      /// Épaisseur de bordure de la zone de dépôt.
 $radius: var(--ui-file-upload-radius, #{utils.$form-field-radius});                       /// Rayon de la zone de dépôt.
 $focus-ring-width: var(--ui-file-upload-focus-ring-width, #{utils.$form-focus-ring-width}); /// Épaisseur de l'anneau de focus.
-$gap: var(--ui-file-upload-gap, var(--units-default));                                    /// Espacement entre la zone, la barre d'outils et la liste.
+$gap: var(--ui-file-upload-gap, var(--units-default));                                    /// Espacement entre la zone, la barre d'outils et les messages.
 
 /// Hauteur de la zone en présentation compacte, par taille.
 $field-height: (
@@ -51,10 +51,8 @@ $zone-hint-font-size: var(--ui-file-upload-zone-hint-font-size, var(--size-typog
 $zone-hint-font-size-small: var(--ui-file-upload-zone-hint-font-size-small, var(--size-typography-text-sm));   /// Taille de l'indication sous le titre, taille `small`.
 
 $toolbar-gap: var(--ui-file-upload-toolbar-gap, var(--units-sm));                            /// Espacement entre les actions de la barre d'outils.
-$content-gap: var(--ui-file-upload-content-gap, var(--units-sm));                            /// Espacement entre les lignes de fichier.
 $messages-gap: var(--ui-file-upload-messages-gap, var(--units-2xs));                         /// Espacement entre les messages.
 $message-font-size: var(--ui-file-upload-message-font-size, var(--size-typography-text-md)); /// Taille d'un message.
-$total-font-size: var(--ui-file-upload-total-font-size, var(--size-typography-text-md));     /// Taille du total sous la liste.
 
 .ui-file-upload {
   display: flex;
@@ -208,30 +206,12 @@ $total-font-size: var(--ui-file-upload-total-font-size, var(--size-typography-te
   }
 
   // =================================================================
-  // Toolbar / content / messages
+  // Toolbar / messages
   // =================================================================
   &-toolbar {
     display: flex;
     flex-wrap: wrap;
     gap: $toolbar-gap;
-  }
-
-  &-content {
-    display: flex;
-    flex-direction: column;
-    gap: $content-gap;
-    width: 100%;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-
-    li { display: block; }
-  }
-
-  &-total {
-    margin: 0;
-    color: var(--ui-file-upload-total-color, var(--global-text-muted)); /// Couleur du total sous la liste.
-    font-size: $total-font-size;
   }
 
   &-messages { display: flex; flex-direction: column; gap: $messages-gap; }

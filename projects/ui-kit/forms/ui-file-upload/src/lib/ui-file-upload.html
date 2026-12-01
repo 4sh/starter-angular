@@ -29,7 +29,11 @@
 
   @if (mode() === 'field') {
     <!-- Field mode: compact summary + Browse trigger (whole label opens picker) -->
-    <label class="ui-file-upload-field" [attr.for]="inputId" [attr.data-ripple]="ripple() ? 'on' : 'off'">
+    <label
+      class="ui-file-upload-field"
+      [attr.for]="inputId"
+      [attr.data-ripple]="ripple() ? 'on' : 'off'"
+    >
       <span class="ui-file-upload-field-text" [class._placeholder]="!hasFiles()">{{
         fieldSummary()
       }}</span>
@@ -37,7 +41,11 @@
     </label>
   } @else {
     <!-- Drag mode: full drop zone -->
-    <label class="ui-file-upload-zone" [attr.for]="inputId" [attr.data-ripple]="ripple() ? 'on' : 'off'">
+    <label
+      class="ui-file-upload-zone"
+      [attr.for]="inputId"
+      [attr.data-ripple]="ripple() ? 'on' : 'off'"
+    >
       <ui-icon class="ui-file-upload-zone-icon" name="cloud-arrow-up" size="lg" />
       <span class="ui-file-upload-zone-content">
         <span class="ui-file-upload-zone-title">
@@ -63,7 +71,7 @@
           }"
         />
       </div>
-    } @else if (showControls() && hasLocalFiles()) {
+    } @else if (showControls() && hasFiles()) {
       <div class="ui-file-upload-toolbar">
         @if (!auto()) {
           <ui-button
@@ -85,48 +93,6 @@
         />
       </div>
     }
-  }
-
-  <!-- Content section: the file list -->
-  @if (contentTemplate(); as tpl) {
-    <div class="ui-file-upload-content">
-      <ng-container
-        [ngTemplateOutlet]="tpl"
-        [ngTemplateOutletContext]="{ $implicit: files(), remove: removeFn, clear: clearFn }"
-      />
-    </div>
-  } @else if (showFileList() && hasFiles()) {
-    <ul class="ui-file-upload-content" role="list">
-      @for (f of files(); track f.id) {
-        <li>
-          @if (fileTemplate(); as tpl) {
-            <ng-container
-              [ngTemplateOutlet]="tpl"
-              [ngTemplateOutletContext]="{ $implicit: f, remove: removeFn, open: openFn }"
-            />
-          } @else {
-            <ui-file-upload-list
-              [file]="f"
-              [size]="size()"
-              [openable]="openable()"
-              (remove)="remove($event)"
-              (open)="fileOpen.emit($event)"
-            >
-              @if (fileActionsTemplate(); as actions) {
-                <ng-container
-                  [ngTemplateOutlet]="actions"
-                  [ngTemplateOutletContext]="{ $implicit: f, remove: removeFn, open: openFn }"
-                />
-              }
-            </ui-file-upload-list>
-          }
-        </li>
-      }
-    </ul>
-  }
-
-  @if (showTotal()) {
-    <p class="ui-file-upload-total" aria-live="polite">{{ totalSummary() }}</p>
   }
 
   <!-- Validation messages (assertive live region) -->

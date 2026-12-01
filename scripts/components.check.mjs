@@ -16,7 +16,7 @@
  *   C. tout entry point est coché ✅ dans `components-index.md`
  *
  * L'index peut légitimement contenir en plus : des ✅ pour des composants livrés
- * dans l'entry point d'un autre (`ui-file-upload-list`), et des ⬜ pour ceux
+ * dans l'entry point d'un autre (`ui-file-upload-list`, `ui-file-upload-item`), et des ⬜ pour ceux
  * restant à construire.
  *
  * Usage : node scripts/components.check.mjs

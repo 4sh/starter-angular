@@ -2,7 +2,12 @@ import type { Meta, StoryObj } from '@storybook/angular';
 import { moduleMetadata } from '@storybook/angular';
 import { UiFileUpload } from '@4sh/ui-kit/forms/ui-file-upload';
 import { UiFileUploadList } from '@4sh/ui-kit/forms/ui-file-upload';
-import { UiStoredFile, UiUploadHandlerEvent } from '@4sh/ui-kit/forms/ui-file-upload';
+import {
+  storedUploadFile,
+  UiStoredFile,
+  UiUploadFile,
+  UiUploadHandlerEvent,
+} from '@4sh/ui-kit/forms/ui-file-upload';
 
 /**
  * Simulated upload: advances each file's progress on a timer, then marks it
@@ -25,6 +30,17 @@ function simulateUpload(event: UiUploadHandlerEvent): void {
     setTimeout(tick, 200 + index * 180);
   });
 }
+
+/**
+ * Template helpers: the app owns its list (`done`, the files handed over by `uploaded`) and shows
+ * it with the zone's queue (`up.files()`) in a `ui-file-upload-list`.
+ */
+const listHelpers = {
+  merge: (a: readonly UiUploadFile[], b: readonly UiUploadFile[]): UiUploadFile[] => [...a, ...b],
+  without: (list: readonly UiUploadFile[], file: UiUploadFile): UiUploadFile[] =>
+    list.filter((f) => f.id !== file.id),
+  sizeOf: (list: readonly UiUploadFile[]): number => list.reduce((sum, f) => sum + f.size, 0),
+};
 
 const meta: Meta<UiFileUpload> = {
   title: 'Components/ui/forms/ui-file-upload',
@@ -56,7 +72,8 @@ const meta: Meta<UiFileUpload> = {
     },
     name: {
       control: { type: 'text' },
-      description: 'Nom natif : un `<form>` englobant soumet la sélection courante sous ce nom.',
+      description:
+        "Nom natif : un `<form>` englobant soumet les fichiers de la file d'attente sous ce nom.",
       table: { type: { summary: 'string' }, defaultValue: { summary: 'undefined' } },
     },
     accept: {
@@ -96,20 +113,27 @@ const meta: Meta<UiFileUpload> = {
     },
     fileLimit: {
       control: false,
-      description: 'Nombre maximal de fichiers conservés simultanément.',
+      description:
+        "Nombre maximal de fichiers : `currentCount` plus la file d'attente, fichiers en échec exclus.",
       table: { type: { summary: 'number' }, defaultValue: { summary: 'undefined' } },
     },
     maxTotalSize: {
       control: false,
       description:
-        'Taille maximale de toute la sélection, fichiers enregistrés compris, en octets.',
+        "Taille maximale de l'ensemble, en octets : `currentTotalSize` plus la file d'attente, fichiers en échec exclus.",
       table: { type: { summary: 'number' }, defaultValue: { summary: 'undefined' } },
     },
-    initialFiles: {
+    currentCount: {
       control: false,
       description:
-        'Fichiers déjà enregistrés côté serveur, listés avec les nouveaux (statut `completed`, sans `File`). Les changer réinitialise la sélection, sans émettre `filesChange` ; les fichiers locaux pas encore envoyés sont conservés.',
-      table: { type: { summary: 'UiStoredFile[]' }, defaultValue: { summary: '[]' } },
+        "Nombre de fichiers que l'application détient déjà (enregistrés côté serveur, par exemple), compté par `fileLimit`.",
+      table: { type: { summary: 'number' }, defaultValue: { summary: '0' } },
+    },
+    currentTotalSize: {
+      control: false,
+      description:
+        "Taille des fichiers que l'application détient déjà, en octets, comptée par `maxTotalSize`.",
+      table: { type: { summary: 'number' }, defaultValue: { summary: '0' } },
     },
     url: {
       control: false,
@@ -132,26 +156,10 @@ const meta: Meta<UiFileUpload> = {
         "Envoie les identifiants (cookies) avec la requête d'envoi de l'uploader intégré.",
       table: { type: { summary: 'boolean' }, defaultValue: { summary: 'false' } },
     },
-    showFileList: {
-      control: false,
-      description: 'Affiche la liste des fichiers sous le contrôle.',
-      table: { type: { summary: 'boolean' }, defaultValue: { summary: 'true' } },
-    },
     showControls: {
       control: false,
       description: "Affiche les boutons Envoyer/Annuler de la barre d'outils (mode drag).",
       table: { type: { summary: 'boolean' }, defaultValue: { summary: 'true' } },
-    },
-    showTotal: {
-      control: { type: 'boolean' },
-      description: 'Affiche le nombre de fichiers et la taille totale sous la liste.',
-      table: { type: { summary: 'boolean' }, defaultValue: { summary: 'false' } },
-    },
-    openable: {
-      control: { type: 'boolean' },
-      description:
-        'Rend le nom de chaque fichier cliquable : il émet `fileOpen` (aperçu, par exemple).',
-      table: { type: { summary: 'boolean' }, defaultValue: { summary: 'false' } },
     },
     browseLabel: {
       control: false,
@@ -170,7 +178,7 @@ const meta: Meta<UiFileUpload> = {
     },
     cancelLabel: {
       control: false,
-      description: "Libellé du bouton de la barre d'outils qui vide la sélection (mode drag).",
+      description: "Libellé du bouton de la barre d'outils qui vide la file d'attente (mode drag).",
       table: { type: { summary: 'string' }, defaultValue: { summary: '"Effacer"' } },
     },
     dragLinkLabel: {
@@ -220,12 +228,6 @@ const meta: Meta<UiFileUpload> = {
         defaultValue: { summary: '"Fichier trop volumineux : {0}"' },
       },
     },
-    totalLabel: {
-      control: false,
-      description:
-        'Total sous la liste (`showTotal`), où `{0}` est le nombre de fichiers et `{1}` la taille totale.',
-      table: { type: { summary: 'string' }, defaultValue: { summary: '"{0} fichiers · {1}"' } },
-    },
     totalSizeExceededMessage: {
       control: false,
       description:
@@ -258,28 +260,10 @@ const meta: Meta<UiFileUpload> = {
       description: 'Erreur affichée sur une réponse non 2xx, où `{0}` est le statut HTTP.',
       table: { type: { summary: 'string' }, defaultValue: { summary: '"Erreur {0}"' } },
     },
-    fileTemplate: {
-      control: false,
-      description:
-        'Remplace une ligne de fichier (contexte : `{ $implicit: UiUploadFile, remove, open }`).',
-      table: { type: { summary: 'TemplateRef<unknown>' }, defaultValue: { summary: 'undefined' } },
-    },
-    fileActionsTemplate: {
-      control: false,
-      description:
-        'Actions supplémentaires sur une ligne par défaut, à côté de la corbeille (contexte : `{ $implicit: UiUploadFile, remove, open }`).',
-      table: { type: { summary: 'TemplateRef<unknown>' }, defaultValue: { summary: 'undefined' } },
-    },
-    contentTemplate: {
-      control: false,
-      description:
-        'Remplace la section de contenu (contexte : `{ $implicit: UiUploadFile[], remove, clear }`).',
-      table: { type: { summary: 'TemplateRef<unknown>' }, defaultValue: { summary: 'undefined' } },
-    },
     toolbarTemplate: {
       control: false,
       description:
-        "Contenu personnalisé de la barre d'outils (contexte : `{ $implicit: UiUploadFile[], choose, upload, clear }`).",
+        "Contenu personnalisé de la barre d'outils (contexte : `{ $implicit: UiLocalUploadFile[], choose, upload, clear }`).",
       table: { type: { summary: 'TemplateRef<unknown>' }, defaultValue: { summary: 'undefined' } },
     },
   },
@@ -298,7 +282,7 @@ type Story = StoryObj<UiFileUpload>;
 
 /**
  * Basic — sélection de fichiers avec prise en charge du glisser-déposer
- * (équivalent du type « Field »).
+ * (équivalent du type « Field »). Le champ résume les fichiers choisis.
  */
 export const Basic: Story = {
   args: {
@@ -310,18 +294,25 @@ export const Basic: Story = {
 };
 
 /**
- * Auto — avec `auto`, un fichier est téléversé instantanément après sa sélection.
+ * Auto — avec `auto`, un fichier est téléversé instantanément après sa sélection. La zone ne
+ * dessine pas de liste : l'application montre ses fichiers et la file d'attente de la zone
+ * (`files()`) avec `ui-file-upload-list`.
  */
 export const Auto: Story = {
   render: (args) => ({
-    props: { ...args, onUploadHandler: simulateUpload },
+    props: { ...args, ...listHelpers, done: [], onUploadHandler: simulateUpload },
     template: `
-      <ui-file-upload
-        [mode]="mode" [size]="size" [multiple]="multiple" [accept]="accept"
-        [auto]="true" [customUpload]="true" [hint]="hint"
-        ariaLabel="Téléversement automatique"
-        (uploadHandler)="onUploadHandler($event)"
-      />
+      <div style="width: 460px; max-width: 90vw; display: flex; flex-direction: column; gap: 12px">
+        <ui-file-upload #up
+          [mode]="mode" [size]="size" [multiple]="multiple" [accept]="accept"
+          [auto]="true" [customUpload]="true" [hint]="hint"
+          ariaLabel="Téléversement automatique"
+          (uploadHandler)="onUploadHandler($event)"
+          (uploaded)="done = merge(done, $event.files)"
+        />
+        <ui-file-upload-list [files]="merge(done, up.files())" [size]="size"
+          (remove)="done = without(done, $event); up.remove($event)" />
+      </div>
     `,
   }),
   args: { mode: 'field', multiple: true, accept: 'image/*' },
@@ -329,22 +320,27 @@ export const Auto: Story = {
 
 /**
  * Advanced — glisser-déposer, multi-fichiers, suivi de progression et validations
- * (type + taille + nombre).
+ * (type + taille + nombre). `currentCount` donne à la zone les fichiers déjà détenus par
+ * l'application, pour que `fileLimit` les compte.
  */
 export const Advanced: Story = {
   render: (args) => ({
-    props: { ...args, onUploadHandler: simulateUpload },
+    props: { ...args, ...listHelpers, done: [], onUploadHandler: simulateUpload },
     template: `
-      <div style="width: 460px; max-width: 90vw">
-        <ui-file-upload
+      <div style="width: 460px; max-width: 90vw; display: flex; flex-direction: column; gap: 12px">
+        <ui-file-upload #up
           [mode]="mode" [size]="size" [multiple]="true" [customUpload]="true"
           accept="image/*,.pdf"
           [maxFileSize]="5242880"
           [fileLimit]="5"
+          [currentCount]="done.length"
           hint="JPG, PNG, PDF · 5 fichiers max · 5 Mo par fichier"
           ariaLabel="Téléverser des documents"
           (uploadHandler)="onUploadHandler($event)"
+          (uploaded)="done = merge(done, $event.files)"
         />
+        <ui-file-upload-list [files]="merge(done, up.files())" [size]="size"
+          (remove)="done = without(done, $event); up.remove($event)" />
       </div>
     `,
   }),
@@ -357,40 +353,94 @@ const STORED_FILES: UiStoredFile[] = [
 ];
 
 /**
- * Edition — les pièces déjà enregistrées (`initialFiles`) sont listées avec les
- * nouvelles. Le nom ouvre le fichier (`openable` → `fileOpen`), une action « Voir »
- * s'ajoute à chaque ligne (`fileActionsTemplate`), et le total est plafonné
- * (`maxTotalSize`) puis affiché (`showTotal`).
+ * Fichiers enregistrés — l'application tient la liste des pièces (`storedUploadFile()` en fait
+ * des lignes) et y ajoute chaque envoi réussi (`uploaded`). La liste rend le nom des pièces
+ * cliquable (`openable` → `open`, pas sur un envoi en cours ou en échec), ajoute une action
+ * « Voir » (`fileActionsTemplate`) et affiche le total (`showTotal`, échecs exclus). La zone
+ * reçoit la taille déjà occupée (`currentTotalSize`) pour plafonner l'ensemble (`maxTotalSize`).
  */
 export const StoredFiles: Story = {
   render: (args) => ({
     props: {
       ...args,
-      storedFiles: STORED_FILES,
+      ...listHelpers,
+      saved: STORED_FILES.map(storedUploadFile),
       lastOpened: '',
       onUploadHandler: simulateUpload,
     },
     template: `
-      <div style="width: 460px; max-width: 90vw">
-        <ui-file-upload
+      <div style="width: 460px; max-width: 90vw; display: flex; flex-direction: column; gap: 12px">
+        <ui-file-upload #up
           mode="drag" [multiple]="true" [customUpload]="true" [auto]="true"
           accept="image/*,.pdf"
           [maxTotalSize]="5242880"
-          [initialFiles]="storedFiles"
-          [showTotal]="true"
-          [openable]="true"
-          [fileActionsTemplate]="actions"
+          [currentTotalSize]="sizeOf(saved)"
           hint="JPG, PNG, PDF · 5 Mo au total"
           ariaLabel="Pièces du dossier"
           (uploadHandler)="onUploadHandler($event)"
-          (fileOpen)="lastOpened = $event.name"
+          (uploaded)="saved = merge(saved, $event.files)"
         />
-        <ng-template #actions let-f>
-          <button type="button" class="sb-see" (click)="lastOpened = f.name">Voir</button>
+        <ui-file-upload-list
+          [files]="merge(saved, up.files())"
+          [openable]="true"
+          [showTotal]="true"
+          [fileActionsTemplate]="actions"
+          ariaLabel="Pièces du dossier"
+          (open)="lastOpened = $event.name"
+          (remove)="saved = without(saved, $event); up.remove($event)"
+        />
+        <ng-template #actions let-f let-open="open">
+          @if (f.status === 'completed') {
+            <button type="button" class="sb-see" (click)="open(f)">Voir</button>
+          }
         </ng-template>
-        <p style="margin-top: 8px; color: var(--global-text-muted)">
+        <p style="margin: 0; color: var(--global-text-muted)">
           Dernier fichier ouvert : {{ lastOpened || '—' }}
         </p>
+        <style>
+          .sb-see { padding:2px 8px; border:none; border-radius:6px; background:transparent;
+            color:var(--actions-low-content-default); font-weight:700; cursor:pointer; }
+        </style>
+      </div>
+    `,
+  }),
+  args: {},
+};
+
+/**
+ * Fichier unique — l'application masque la zone tant qu'une pièce est présente. Le
+ * remplacement est explicite (« Remplacer ») et l'ancienne pièce reste en place jusqu'à la
+ * réussite du nouvel envoi (`uploaded`, où l'application supprime l'ancienne côté serveur) :
+ * un échec ne laisse pas le formulaire sans pièce.
+ */
+export const SingleFile: Story = {
+  render: (args) => ({
+    props: {
+      ...args,
+      ...listHelpers,
+      piece: [storedUploadFile(STORED_FILES[0])],
+      replacing: false,
+      onUploadHandler: simulateUpload,
+    },
+    template: `
+      <div style="width: 460px; max-width: 90vw; display: flex; flex-direction: column; gap: 12px">
+        <ui-file-upload-list [files]="merge(piece, up.files())"
+          (remove)="piece = without(piece, $event); up.remove($event)">
+        </ui-file-upload-list>
+        @if (piece.length && !replacing) {
+          <div>
+            <button type="button" class="sb-see" (click)="replacing = true">Remplacer</button>
+          </div>
+        }
+        <ui-file-upload #up
+          [hidden]="piece.length > 0 && !replacing"
+          mode="drag" [customUpload]="true" [auto]="true"
+          accept=".pdf"
+          hint="PDF uniquement"
+          ariaLabel="Contrat signé"
+          (uploadHandler)="onUploadHandler($event)"
+          (uploaded)="piece = $event.files; replacing = false"
+        />
         <style>
           .sb-see { padding:2px 8px; border:none; border-radius:6px; background:transparent;
             color:var(--actions-low-content-default); font-weight:700; cursor:pointer; }
@@ -409,6 +459,8 @@ export const CustomUpload: Story = {
   render: (args) => ({
     props: {
       ...args,
+      ...listHelpers,
+      done: [],
       onUploadHandler: (event: UiUploadHandlerEvent) => {
         // Ici : envoyez `event.files` vers votre propre service / SDK, puis
         // signalez la progression et l'issue via les callbacks fournis.
@@ -416,14 +468,17 @@ export const CustomUpload: Story = {
       },
     },
     template: `
-      <div style="width: 460px; max-width: 90vw">
-        <ui-file-upload
+      <div style="width: 460px; max-width: 90vw; display: flex; flex-direction: column; gap: 12px">
+        <ui-file-upload #up
           mode="drag" [multiple]="true" [customUpload]="true"
           accept="image/*"
           hint="Gestionnaire de téléversement personnalisé"
           ariaLabel="Téléversement personnalisé"
           (uploadHandler)="onUploadHandler($event)"
+          (uploaded)="done = merge(done, $event.files)"
         />
+        <ui-file-upload-list [files]="merge(done, up.files())"
+          (remove)="done = without(done, $event); up.remove($event)" />
       </div>
     `,
   }),
@@ -431,36 +486,33 @@ export const CustomUpload: Story = {
 };
 
 /**
- * Image Preview — aperçu en grille avec vignettes + nom / taille. Au survol
- * d'une image, le bouton de suppression apparaît.
+ * Image Preview — aperçu en grille avec vignettes + nom / taille, dessiné par l'application à
+ * partir de la file d'attente (`files()`, aperçus révoqués par la zone). Au survol d'une image,
+ * le bouton de suppression apparaît.
  */
 export const ImagePreview: Story = {
   render: (args) => ({
-    props: { ...args, onUploadHandler: simulateUpload },
+    props: { ...args },
     template: `
-      <div style="width: 520px; max-width: 92vw">
-        <ui-file-upload
-          mode="drag" [multiple]="true" [customUpload]="true"
+      <div style="width: 520px; max-width: 92vw; display: flex; flex-direction: column; gap: 12px">
+        <ui-file-upload #up
+          mode="drag" [multiple]="true" [showControls]="false"
           accept="image/*"
           hint="Images uniquement"
           ariaLabel="Téléverser des images"
-          [contentTemplate]="grid"
-          (uploadHandler)="onUploadHandler($event)"
         />
-        <ng-template #grid let-files let-remove="remove">
-          @if (files.length) {
-            <ul class="sb-preview-grid" role="list">
-              @for (f of files; track f.id) {
-                <li class="sb-preview-cell">
-                  <img [src]="f.objectUrl" [alt]="f.name" />
-                  <button type="button" class="sb-preview-remove"
-                          [attr.aria-label]="'Supprimer ' + f.name" (click)="remove(f)">✕</button>
-                  <span class="sb-preview-name" [title]="f.name">{{ f.name }}</span>
-                </li>
-              }
-            </ul>
-          }
-        </ng-template>
+        @if (up.files().length) {
+          <ul class="sb-preview-grid" role="list">
+            @for (f of up.files(); track f.id) {
+              <li class="sb-preview-cell">
+                <img [src]="f.objectUrl" [alt]="f.name" />
+                <button type="button" class="sb-preview-remove"
+                        [attr.aria-label]="'Supprimer ' + f.name" (click)="up.remove(f)">✕</button>
+                <span class="sb-preview-name" [title]="f.name">{{ f.name }}</span>
+              </li>
+            }
+          </ul>
+        }
         <style>
           .sb-preview-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr));
             gap:12px; margin:0; padding:0; list-style:none; }
@@ -482,20 +534,19 @@ export const ImagePreview: Story = {
 };
 
 /**
- * Template — l'UI est personnalisable via des templates : `file` (par fichier),
- * `content` (section de contenu, reçoit les fichiers) et `toolbar` (barre d'actions).
+ * Template — la barre d'actions se remplace par `toolbarTemplate` (choisir, envoyer, vider la
+ * file d'attente), et l'application dessine ses propres lignes à partir de `files()`.
  */
 export const Template: Story = {
   render: (args) => ({
     props: { ...args, onUploadHandler: simulateUpload },
     template: `
-      <div style="width: 480px; max-width: 92vw">
-        <ui-file-upload
+      <div style="width: 480px; max-width: 92vw; display: flex; flex-direction: column; gap: 12px">
+        <ui-file-upload #up
           mode="drag" [multiple]="true" [customUpload]="true"
           accept="image/*,.pdf"
           ariaLabel="Téléverser des fichiers"
           [toolbarTemplate]="toolbar"
-          [fileTemplate]="file"
           (uploadHandler)="onUploadHandler($event)"
         />
 
@@ -509,12 +560,12 @@ export const Template: Story = {
           </div>
         </ng-template>
 
-        <ng-template #file let-f let-remove="remove">
+        @for (f of up.files(); track f.id) {
           <div class="sb-row">
             <span>📄 {{ f.name }} — {{ f.status }}</span>
-            <button type="button" class="sb-btn ghost" [attr.aria-label]="'Retirer ' + f.name" (click)="remove(f)">Retirer</button>
+            <button type="button" class="sb-btn ghost" [attr.aria-label]="'Retirer ' + f.name" (click)="up.remove(f)">Retirer</button>
           </div>
-        </ng-template>
+        }
 
         <style>
           .sb-btn { padding:8px 14px; border-radius:8px; border:2px solid var(--actions-high-stroke-default);

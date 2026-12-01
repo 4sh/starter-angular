@@ -15,6 +15,13 @@ validés côté client (type / taille / nombre) puis téléversés automatiqueme
 progression est suivie via `XMLHttpRequest` (aucun provider HTTP global requis) ;
 les vignettes d'images utilisent des object URLs révoqués à la suppression.
 
+**Une zone de dépôt, pas une liste.** `ui-file-upload` ne garde que les fichiers qu'il n'a
+pas encore remis à l'application — sa **file d'attente** : en attente d'un envoi manuel, en
+cours d'envoi, ou en échec. Elle est exposée en lecture par `files()`. Un fichier envoyé
+quitte la file et passe à l'application par `uploaded` : c'est elle qui tient la liste de
+ses fichiers et l'affiche, file d'attente comprise, avec
+[ui-file-upload-list](?path=/docs/components-ui-forms-ui-file-upload-list--docs).
+
 <Canvas of={FileUploadStories.Basic} />
 
 > ℹ️ **Pas un contrôle de formulaire** : contrairement aux autres champs du kit,
@@ -22,12 +29,12 @@ les vignettes d'images utilisent des object URLs révoqués à la suppression.
 > ni à `[(ngModel)]`, ni aux formulaires réactifs / Signal Forms, et ne participe
 > pas à leur validation. C'est un choix assumé : la valeur (`UiUploadFile[]`,
 > objets `File` + état d'upload) n'est pas sérialisable dans un modèle de
-> formulaire. Pilotez-le via l'API dédiée — `files` / `filesChange`, `selected`,
+> formulaire. Pilotez-le via l'API dédiée — `files()` / `filesChange`, `selected`,
 > `uploaded`, `removed` — et reportez le résultat (ids, URLs) dans votre
 > formulaire si besoin.
 >
 > Seul cas couvert sans code : un `<form>` natif soumis par le navigateur. Avec
-> `name`, il reçoit la sélection courante sous ce nom.
+> `name`, il reçoit les fichiers de la file d'attente sous ce nom.
 
 ## API
 
@@ -53,35 +60,74 @@ téléversement automatique, le suivi de progression et les validations.
 
 <Canvas of={FileUploadStories.Advanced} />
 
-## Fichiers existants
+## Liste de fichiers
 
-En édition, les pièces déjà enregistrées côté serveur se passent dans `initialFiles`
-(`UiStoredFile` : `id`, `name`, `size`, `type` facultatif). Elles s'affichent dans la même
-liste que les nouvelles, au statut `completed` et **sans `File`** (`UiUploadFile.file` est
-alors absent ; `isLocalUploadFile()` fait la distinction). Leur `id` est celui du serveur :
-`removed` et `fileOpen` le rendent tel quel. Changer `initialFiles` remet la sélection dans
-l'état du serveur (par exemple après un enregistrement), sans émettre `filesChange` ; une
-liste reconstruite à l'identique ne touche à rien. Les fichiers locaux pas encore envoyés
-(en attente, en cours, en échec) sont conservés : un envoi lancé pendant le chargement des
-pièces n'est pas perdu.
+La zone ne dessine aucune liste. L'application garde ses fichiers — pièces déjà enregistrées
+côté serveur, plus chaque envoi réussi reçu par `uploaded` — et les affiche avec la file
+d'attente de la zone dans un `ui-file-upload-list`. `storedUploadFile()` transforme une pièce
+du serveur (`UiStoredFile` : `id`, `name`, `size`, `type` facultatif) en ligne : statut
+`completed`, **sans `File`** (`isLocalUploadFile()` fait la distinction), l'`id` du serveur
+comme id de ligne.
 
-Une pièce enregistrée ne disparaît que par une action explicite, qui émet `removed` pour que
-le serveur la supprime : sa corbeille, ou son remplacement en mode fichier unique. `clear()`
-et le bouton « Effacer » de la barre d'outils ne vident que les fichiers locaux, et la barre
-n'apparaît qu'en leur présence. L'input caché `name` ne soumet que les fichiers locaux : la
-suppression d'une pièce enregistrée passe par `removed`, pas par un `<form>` natif.
+```html
+<ui-file-upload
+  mode="drag" [multiple]="true" [customUpload]="true" [auto]="true"
+  [maxTotalSize]="5 * 1024 * 1024"
+  [currentTotalSize]="savedSize()"
+  (uploadHandler)="send($event)"
+  (uploaded)="onUploaded($event)"
+/>
+<ui-file-upload-list
+  [files]="files()" [openable]="true" [showTotal]="true"
+  (open)="preview($event)" (remove)="onRemove($event)"
+/>
+```
 
-- `openable` rend chaque nom cliquable : il émet `fileOpen` (aperçu, téléchargement).
-- `fileActionsTemplate` ajoute des actions à côté de la corbeille d'une ligne par défaut.
-- `maxTotalSize` plafonne la taille de toute la sélection, pièces enregistrées comprises
-  (`maxFileSize` reste par fichier), hors fichiers en échec d'envoi ; `showTotal` affiche le
-  nombre de fichiers et le total.
+```ts
+readonly upload = viewChild.required(UiFileUpload);
+readonly saved = signal(this.pieces.map(storedUploadFile)); // pieces: UiStoredFile[]
+readonly savedSize = computed(() => this.saved().reduce((sum, f) => sum + f.size, 0));
+/** The app's files, then the zone's queue (uploads in progress, failures). */
+readonly files = computed(() => [...this.saved(), ...this.upload().files()]);
+
+onUploaded({ files }: UiUploadEvent): void {
+  this.saved.update((saved) => [...saved, ...files]); // the zone has already dropped them
+}
+
+onRemove(file: UiUploadFile): void {
+  if (isLocalUploadFile(file) && file.status !== 'completed') this.upload().remove(file);
+  else this.deleteOnServer(file); // then remove it from `saved`
+}
+```
+
+- **Remise** : un fichier envoyé (XHR intégré, ou `markUploaded()` en `customUpload`) quitte la
+  file et sort par `uploaded`, au statut `completed`, avec son `File` mais sans aperçu (son
+  object URL est révoqué). Ajoutez-le à votre liste dans le même gestionnaire : aucune ligne
+  n'apparaît en double, il n'y a rien à synchroniser.
+- **Échecs** : un fichier en échec reste dans la file jusqu'à ce qu'on le retire
+  (`remove()`, `clear()`). `remove()` ignore un fichier que la file ne détient pas.
+- **Limites** : `fileLimit` et `maxTotalSize` comptent les fichiers déjà détenus par
+  l'application (`currentCount`, `currentTotalSize`) plus la file d'attente, échecs exclus.
+  `maxFileSize` reste par fichier.
 
 Un fichier obtenu hors du sélecteur (photo prise par l'appareil dans une app Capacitor,
 par exemple) passe par `add(files)` : même validation, mêmes messages, puis téléversement
 si `auto`, exactement comme une sélection ou un dépôt.
 
 <Canvas of={FileUploadStories.StoredFiles} />
+
+## Fichier unique
+
+Sans `multiple`, un nouveau fichier remplace celui de la file d'attente — jamais un fichier de
+l'application, que la zone ignore. Le modèle conseillé :
+
+- **Masquez la zone** tant qu'une pièce est présente (`[hidden]`, qui garde la référence de
+  template `#upload` utilisable pour la liste).
+- **Remplacez explicitement** : une action « Remplacer » réaffiche la zone ; l'ancienne pièce
+  reste en place et n'est supprimée côté serveur qu'à la réussite du nouvel envoi
+  (`uploaded`). Si l'envoi échoue, le formulaire garde sa pièce.
+
+<Canvas of={FileUploadStories.SingleFile} />
 
 ## Custom Upload
 
@@ -94,17 +140,17 @@ reçoit les fichiers en attente et des callbacks (`setProgress` / `markUploaded`
 
 ## Image Preview
 
-Aperçu en grille avec vignettes + nom / taille. Au survol d'une image, le bouton
-de suppression apparaît. Réalisé via le template `content`.
+Aperçu en grille avec vignettes + nom / taille, dessiné par l'application à partir de
+`files()`. Au survol d'une image, le bouton de suppression apparaît. Les aperçus appartiennent
+à la file : la zone les révoque quand un fichier en sort.
 
 <Canvas of={FileUploadStories.ImagePreview} />
 
 ## Template
 
-L'UI est personnalisable via des templates. `file` (variable implicite : le
-fichier) remplace le rendu d'une ligne. `content` reçoit les fichiers sélectionnés
-et permet de gérer les fichiers téléversés (ex. suppression). `toolbar` affiche du
-contenu personnalisé dans la barre d'actions.
+`toolbarTemplate` remplace la barre d'actions (contexte : la file d'attente, `choose`,
+`upload`, `clear`). Les lignes, elles, sont celles de l'application : `ui-file-upload-list`,
+ou les siennes à partir de `files()`.
 
 <Canvas of={FileUploadStories.Template} />
 
@@ -127,12 +173,8 @@ contenu personnalisé dans la barre d'actions.
       <td>Toute la surface est un <code>&lt;label&gt;</code> cliquable ; l'anneau de focus s'affiche sur la zone quand l'input reçoit le focus (<code>:focus-visible</code>).</td>
     </tr>
     <tr>
-      <td><strong>Progression</strong></td>
-      <td>Chaque ligne en cours affiche un <code>ui-spinner</code> et une barre <code>role="progressbar"</code> (<code>aria-valuenow</code>). Les boutons de suppression sont de vrais <code>&lt;button&gt;</code> nommés (nom du fichier inclus).</td>
-    </tr>
-    <tr>
-      <td><strong>Nom cliquable</strong></td>
-      <td>Avec <code>openable</code>, le nom est un vrai <code>&lt;button&gt;</code> dont le nom accessible (« Ouvrir {0} ») contient le texte visible. Le total (<code>showTotal</code>) est annoncé poliment (<code>aria-live="polite"</code>).</td>
+      <td><strong>Liste</strong></td>
+      <td>Progression, suppression, nom cliquable et total relèvent de <code>ui-file-upload-list</code> : voir sa page.</td>
     </tr>
     <tr>
       <td><strong>Erreurs</strong></td>
@@ -186,14 +228,14 @@ contenu personnalisé dans la barre d'actions.
 
 ## Composition
 
-La liste des fichiers est composée de lignes **`ui-file-upload-list`** (une par
-fichier) — la même unité que dans Figma. Chaque ligne bascule sur `ui-spinner`
-pendant le téléversement. Voir [ui-file-upload-list](?path=/docs/components-ui-forms-ui-file-upload-list--docs).
+La zone se compose avec **`ui-file-upload-list`**, la liste des fichiers de l'application,
+qui empile une ligne **`ui-file-upload-item`** par fichier — la même unité que dans Figma.
+Voir [ui-file-upload-list](?path=/docs/components-ui-forms-ui-file-upload-list--docs) et
+[ui-file-upload-item](?path=/docs/components-ui-forms-ui-file-upload-item--docs).
 
 ## Theming
 
-La zone de dépôt et la liste de fichiers ont chacune leur configuration.
+La zone de dépôt, la liste et la ligne de fichier ont chacune leur configuration (voir leurs
+pages pour les deux dernières).
 
-<ConfigTable of="ui-file-upload" label="ui-file-upload" />
-
-<ConfigTable of="ui-file-upload-list" label="ui-file-upload-list" />
+<ConfigTable of="ui-file-upload" />

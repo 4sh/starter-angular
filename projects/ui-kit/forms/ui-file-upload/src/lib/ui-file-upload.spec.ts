@@ -1,70 +1,74 @@
 /**
- * TestBed spec for `ui-file-upload` (FSHSP-264): stored files (`initialFiles`) listed with the
- * new ones, `add()` going through the same validation and upload as a selection, the cumulated
- * limit (`maxTotalSize`) and total (`showTotal`), and the row actions (`openable`,
- * `fileActionsTemplate`). Files are non-images, so no object URL is needed under jsdom.
+ * TestBed spec for the `ui-file-upload` split (FSHSP-274): the drop zone only keeps the files it
+ * has not handed over (its queue) and hands an uploaded file to the app; `ui-file-upload-list`
+ * lists the app's files, with an openable name only on completed files and a total that leaves
+ * failures out. Files are non-images, so no object URL is needed under jsdom.
  */
 import { Component, signal, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import { UiFileUpload } from './ui-file-upload';
+import { UiFileUploadList } from './ui-file-upload-list';
 import {
+  storedUploadFile,
   UiStoredFile,
   UiUploadErrorEvent,
+  UiUploadEvent,
   UiUploadFile,
   UiUploadHandlerEvent,
 } from './ui-file-upload.model';
 
+/** Drop zone with a custom, automatic upload, and the limits fed by the app. */
 @Component({
   imports: [UiFileUpload],
   template: `<ui-file-upload
-      ariaLabel="Pièces"
-      mode="drag"
-      accept=".pdf,.txt"
-      [multiple]="true"
-      [showControls]="false"
-      [customUpload]="true"
-      [auto]="true"
-      [maxFileSize]="1000"
-      [maxTotalSize]="300"
-      [showTotal]="true"
+    ariaLabel="Pièces"
+    mode="drag"
+    accept=".pdf,.txt"
+    [multiple]="multiple()"
+    [showControls]="false"
+    [customUpload]="true"
+    [auto]="true"
+    [maxFileSize]="1000"
+    [maxTotalSize]="300"
+    [fileLimit]="3"
+    [currentCount]="currentCount()"
+    [currentTotalSize]="currentTotalSize()"
+    (uploadHandler)="handled.push($event)"
+    (uploaded)="uploaded.push($event)"
+    (uploadError)="errors.push($event)"
+    (removed)="removed.push($event)"
+  />`,
+})
+class UploadHost {
+  readonly upload = viewChild.required(UiFileUpload);
+  readonly multiple = signal(true);
+  readonly currentCount = signal(0);
+  readonly currentTotalSize = signal(0);
+  readonly handled: UiUploadHandlerEvent[] = [];
+  readonly uploaded: UiUploadEvent[] = [];
+  readonly errors: UiUploadErrorEvent[] = [];
+  readonly removed: UiUploadFile[] = [];
+}
+
+/** The list, fed by the app. */
+@Component({
+  imports: [UiFileUploadList],
+  template: `<ui-file-upload-list
+      [files]="files()"
       [openable]="true"
-      [initialFiles]="initialFiles()"
+      [showTotal]="true"
       [fileActionsTemplate]="actions"
-      (uploadHandler)="handled.push($event)"
-      (uploadError)="errors.push($event)"
-      (fileOpen)="opened.push($event)"
-      (removed)="removed.push($event)"
-      (filesChange)="changes.push($event)"
+      (open)="opened.push($event)"
+      (remove)="removed.push($event)"
     />
     <ng-template #actions let-file>
       <button type="button" class="see">Voir {{ file.name }}</button>
     </ng-template>`,
 })
-class UploadHost {
-  readonly upload = viewChild.required(UiFileUpload);
-  readonly initialFiles = signal<UiStoredFile[]>([]);
-  readonly handled: UiUploadHandlerEvent[] = [];
-  readonly errors: UiUploadErrorEvent[] = [];
+class ListHost {
+  readonly files = signal<UiUploadFile[]>([]);
   readonly opened: UiUploadFile[] = [];
-  readonly removed: UiUploadFile[] = [];
-  readonly changes: UiUploadFile[][] = [];
-}
-
-/** Single-file uploader with the default toolbar (drag mode), to check what it acts on. */
-@Component({
-  imports: [UiFileUpload],
-  template: `<ui-file-upload
-    ariaLabel="Pièce"
-    mode="drag"
-    [customUpload]="true"
-    [initialFiles]="initialFiles()"
-    (removed)="removed.push($event)"
-  />`,
-})
-class SingleUploadHost {
-  readonly upload = viewChild.required(UiFileUpload);
-  readonly initialFiles = signal<UiStoredFile[]>([]);
   readonly removed: UiUploadFile[] = [];
 }
 
@@ -79,15 +83,6 @@ function pdf(name: string, size: number): File {
   return new File(['x'.repeat(size)], name, { type: 'application/pdf' });
 }
 
-async function setup(stored: UiStoredFile[] = []) {
-  await TestBed.configureTestingModule({ imports: [UploadHost] }).compileComponents();
-  const fixture: ComponentFixture<UploadHost> = TestBed.createComponent(UploadHost);
-  const host = fixture.componentInstance;
-  host.initialFiles.set(stored);
-  await flush(fixture);
-  return { fixture, host, upload: host.upload() };
-}
-
 async function flush(fixture: ComponentFixture<unknown>) {
   fixture.detectChanges();
   await fixture.whenStable();
@@ -97,168 +92,190 @@ function query<T extends Element>(fixture: ComponentFixture<unknown>, selector: 
   return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<T>(selector));
 }
 
-function rowNames(fixture: ComponentFixture<unknown>): string[] {
-  return query(fixture, '.ui-file-upload-list-name').map((el) => el.textContent?.trim() ?? '');
+async function setupUpload() {
+  await TestBed.configureTestingModule({ imports: [UploadHost] }).compileComponents();
+  const fixture = TestBed.createComponent(UploadHost);
+  await flush(fixture);
+  const host = fixture.componentInstance;
+  return { fixture, host, upload: host.upload() };
 }
 
-describe('UiFileUpload — stored files, add(), total and row actions (FSHSP-264)', () => {
-  it('lists the stored files, as completed and without a browser File', async () => {
-    const { fixture, upload } = await setup([CONTRACT]);
-    expect(rowNames(fixture)).toEqual(['contrat.pdf']);
-    expect(upload.files()[0]).toMatchObject({ id: 'srv-1', status: 'completed', progress: 100 });
-    expect(upload.files()[0].file).toBeUndefined();
-  });
+async function setupList(files: UiUploadFile[]) {
+  await TestBed.configureTestingModule({ imports: [ListHost] }).compileComponents();
+  const fixture = TestBed.createComponent(ListHost);
+  fixture.componentInstance.files.set(files);
+  await flush(fixture);
+  return { fixture, host: fixture.componentInstance };
+}
 
-  it('adds a file through add() like a selection: listed, then handed to uploadHandler', async () => {
-    const { fixture, host, upload } = await setup([CONTRACT]);
+function names(files: readonly UiUploadFile[]): string[] {
+  return files.map((f) => f.name);
+}
+
+describe('UiFileUpload — a drop zone keeping only its queue (FSHSP-274)', () => {
+  it('queues a file from add() and hands it to uploadHandler, without drawing any list', async () => {
+    const { fixture, host, upload } = await setupUpload();
     upload.add([pdf('photo.pdf', 50)]);
     await flush(fixture);
 
-    expect(rowNames(fixture)).toEqual(['contrat.pdf', 'photo.pdf']);
-    expect(host.handled).toHaveLength(1);
-    expect(host.handled[0].files.map((f) => f.name)).toEqual(['photo.pdf']);
+    expect(names(upload.files())).toEqual(['photo.pdf']);
+    expect(upload.files()[0].status).toBe('uploading');
     expect(host.handled[0].files[0].file).toBeInstanceOf(File);
+    expect(query(fixture, 'ui-file-upload-item, ui-file-upload-list')).toHaveLength(0);
   });
 
-  it('validates add() like a selection, refusal messages included', async () => {
-    const { fixture, host, upload } = await setup();
-    upload.add([new File(['x'], 'image.png', { type: 'image/png' }), pdf('big.pdf', 2000)]);
-    await flush(fixture);
-
-    expect(rowNames(fixture)).toEqual([]);
-    expect(host.errors.map((e) => e.reason)).toEqual(['type', 'size']);
-    expect(query(fixture, '.ui-file-upload-message')).toHaveLength(2);
-  });
-
-  it('refuses a file that takes the selection past maxTotalSize, stored files included', async () => {
-    const { fixture, host, upload } = await setup([CONTRACT]);
-    upload.add([pdf('trop.pdf', 150), pdf('ok.pdf', 80)]);
-    await flush(fixture);
-
-    expect(rowNames(fixture)).toEqual(['contrat.pdf', 'ok.pdf']);
-    expect(host.errors.map((e) => e.reason)).toEqual(['total-size']);
-    expect(host.errors[0].message).toBe('Taille totale dépassée (300 B max) : trop.pdf');
-  });
-
-  it('shows the file count and the total size under the list', async () => {
-    const { fixture, upload } = await setup([CONTRACT]);
-    upload.add([pdf('photo.pdf', 50)]);
-    await flush(fixture);
-
-    const total = query(fixture, '.ui-file-upload-total')[0];
-    expect(total.textContent?.trim()).toBe('2 fichiers · 250 B');
-  });
-
-  it('emits fileOpen when a file name is activated', async () => {
-    const { fixture, host } = await setup([CONTRACT]);
-    const name = query<HTMLButtonElement>(fixture, 'button.ui-file-upload-list-name')[0];
-    expect(name.getAttribute('aria-label')).toBe('Ouvrir contrat.pdf');
-    name.click();
-    await flush(fixture);
-
-    expect(host.opened.map((f) => f.id)).toEqual(['srv-1']);
-  });
-
-  it('renders fileActionsTemplate in each default row', async () => {
-    const { fixture } = await setup([CONTRACT]);
-    const actions = query(fixture, '.ui-file-upload-list .see');
-    expect(actions.map((el) => el.textContent?.trim())).toEqual(['Voir contrat.pdf']);
-  });
-
-  it('hands a removed stored file back with its server id', async () => {
-    const { fixture, host } = await setup([CONTRACT]);
-    query<HTMLButtonElement>(fixture, '.ui-file-upload-list-remove')[0].click();
-    await flush(fixture);
-
-    expect(host.removed.map((f) => f.id)).toEqual(['srv-1']);
-    expect(rowNames(fixture)).toEqual([]);
-  });
-
-  it('keeps the added files when initialFiles is rebuilt with the same content', async () => {
-    const { fixture, host, upload } = await setup([CONTRACT]);
-    upload.add([pdf('photo.pdf', 50)]);
-    await flush(fixture);
-
-    host.initialFiles.set([{ ...CONTRACT }]);
-    await flush(fixture);
-    expect(rowNames(fixture)).toEqual(['contrat.pdf', 'photo.pdf']);
-  });
-
-  it('resets the selection to new initialFiles, without emitting filesChange', async () => {
-    const { fixture, host, upload } = await setup([CONTRACT]);
+  it('hands an uploaded file over: it leaves the queue and comes out through uploaded', async () => {
+    const { fixture, host, upload } = await setupUpload();
     upload.add([pdf('photo.pdf', 50)]);
     await flush(fixture);
     host.handled[0].markUploaded(host.handled[0].files[0]);
     await flush(fixture);
-    const changesBefore = host.changes.length;
 
-    host.initialFiles.set([CONTRACT, { id: 'srv-2', name: 'photo.pdf', size: 50 }]);
-    await flush(fixture);
-    expect(upload.files().map((f) => f.id)).toEqual(['srv-1', 'srv-2']);
-    expect(host.changes.length).toBe(changesBefore);
+    expect(upload.files()).toEqual([]);
+    expect(host.uploaded).toHaveLength(1);
+    expect(host.uploaded[0].files[0]).toMatchObject({
+      name: 'photo.pdf',
+      status: 'completed',
+      progress: 100,
+    });
+    expect(host.uploaded[0].files[0].file).toBeInstanceOf(File);
   });
 
-  it('keeps a file still uploading when initialFiles arrives', async () => {
-    const { fixture, host, upload } = await setup();
-    upload.add([pdf('photo.pdf', 50)]);
-    await flush(fixture);
-    expect(upload.files()[0].status).toBe('uploading');
-
-    host.initialFiles.set([CONTRACT]);
-    await flush(fixture);
-    expect(rowNames(fixture)).toEqual(['contrat.pdf', 'photo.pdf']);
-  });
-
-  it('leaves a failed upload out of maxTotalSize', async () => {
-    const { fixture, host, upload } = await setup([CONTRACT]);
-    upload.add([pdf('rate.pdf', 90)]);
+  it('keeps a failed upload in the queue, outside maxTotalSize', async () => {
+    const { fixture, host, upload } = await setupUpload();
+    upload.add([pdf('rate.pdf', 200)]);
     await flush(fixture);
     host.handled[0].markError(host.handled[0].files[0]);
     await flush(fixture);
 
-    upload.add([pdf('nouveau.pdf', 90)]);
+    upload.add([pdf('nouveau.pdf', 200)]);
     await flush(fixture);
+    expect(upload.files().map((f) => [f.name, f.status])).toEqual([
+      ['rate.pdf', 'error'],
+      ['nouveau.pdf', 'uploading'],
+    ]);
     expect(host.errors.map((e) => e.reason)).toEqual(['upload']);
-    expect(rowNames(fixture)).toEqual(['contrat.pdf', 'rate.pdf', 'nouveau.pdf']);
   });
 
-  it('clears only the files picked in the browser', async () => {
-    const { fixture, host, upload } = await setup([CONTRACT]);
+  it('validates add() like a selection, refusal messages included', async () => {
+    const { fixture, host, upload } = await setupUpload();
+    upload.add([new File(['x'], 'image.png', { type: 'image/png' }), pdf('big.pdf', 2000)]);
+    await flush(fixture);
+
+    expect(upload.files()).toEqual([]);
+    expect(host.errors.map((e) => e.reason)).toEqual(['type', 'size']);
+    expect(query(fixture, '.ui-file-upload-message')).toHaveLength(2);
+  });
+
+  it('counts the app files (currentTotalSize) in maxTotalSize', async () => {
+    const { fixture, host, upload } = await setupUpload();
+    host.currentTotalSize.set(200);
+    await flush(fixture);
+    upload.add([pdf('trop.pdf', 150), pdf('ok.pdf', 80)]);
+    await flush(fixture);
+
+    expect(names(upload.files())).toEqual(['ok.pdf']);
+    expect(host.errors.map((e) => e.reason)).toEqual(['total-size']);
+    expect(host.errors[0].message).toBe('Taille totale dépassée (300 B max) : trop.pdf');
+  });
+
+  it('counts the app files (currentCount) in fileLimit', async () => {
+    const { fixture, host, upload } = await setupUpload();
+    host.currentCount.set(2);
+    await flush(fixture);
+    upload.add([pdf('a.pdf', 10), pdf('b.pdf', 10)]);
+    await flush(fixture);
+
+    expect(names(upload.files())).toEqual(['a.pdf']);
+    expect(host.errors.map((e) => e.reason)).toEqual(['limit']);
+  });
+
+  it('removes a queued file, and ignores a file it does not hold', async () => {
+    const { fixture, host, upload } = await setupUpload();
     upload.add([pdf('photo.pdf', 50)]);
+    await flush(fixture);
+
+    upload.remove(storedUploadFile(CONTRACT));
+    expect(host.removed).toEqual([]);
+    upload.remove(upload.files()[0]);
+    await flush(fixture);
+    expect(upload.files()).toEqual([]);
+    expect(names(host.removed)).toEqual(['photo.pdf']);
+  });
+
+  it('empties the queue on clear()', async () => {
+    const { fixture, upload } = await setupUpload();
+    upload.add([pdf('a.pdf', 10), pdf('b.pdf', 10)]);
     await flush(fixture);
 
     upload.clear();
     await flush(fixture);
-    expect(rowNames(fixture)).toEqual(['contrat.pdf']);
-    expect(host.changes.at(-1)?.map((f) => f.id)).toEqual(['srv-1']);
-    expect(host.removed).toEqual([]);
+    expect(upload.files()).toEqual([]);
+  });
+
+  it('replaces the queued file in single-file mode', async () => {
+    const { fixture, host, upload } = await setupUpload();
+    host.multiple.set(false);
+    await flush(fixture);
+    upload.add([pdf('a.pdf', 10)]);
+    await flush(fixture);
+    upload.add([pdf('b.pdf', 10)]);
+    await flush(fixture);
+
+    expect(names(upload.files())).toEqual(['b.pdf']);
+    expect(names(host.removed)).toEqual(['a.pdf']);
   });
 });
 
-describe('UiFileUpload — single file with a stored one (FSHSP-264)', () => {
-  async function setupSingle() {
-    await TestBed.configureTestingModule({ imports: [SingleUploadHost] }).compileComponents();
-    const fixture = TestBed.createComponent(SingleUploadHost);
-    fixture.componentInstance.initialFiles.set([CONTRACT]);
-    await flush(fixture);
-    return { fixture, host: fixture.componentInstance, upload: fixture.componentInstance.upload() };
-  }
+describe('UiFileUploadList — the app list (FSHSP-274)', () => {
+  const uploading: UiUploadFile = {
+    id: 'up-1',
+    name: 'envoi.pdf',
+    size: 40,
+    type: '',
+    status: 'uploading',
+    progress: 30,
+  };
+  const failed: UiUploadFile = {
+    id: 'up-2',
+    name: 'rate.pdf',
+    size: 500,
+    type: '',
+    status: 'error',
+    progress: 0,
+    error: 'Erreur 500',
+  };
 
-  it('shows no toolbar for stored files alone', async () => {
-    const { fixture, upload } = await setupSingle();
-    expect(query(fixture, '.ui-file-upload-toolbar')).toHaveLength(0);
-
-    upload.add([pdf('photo.pdf', 50)]);
-    await flush(fixture);
-    expect(query(fixture, '.ui-file-upload-toolbar')).toHaveLength(1);
+  it('lists the files it is given, in order', async () => {
+    const { fixture } = await setupList([storedUploadFile(CONTRACT), uploading, failed]);
+    const rows = query(fixture, '.ui-file-upload-item-name').map((el) => el.textContent?.trim());
+    expect(rows).toEqual(['contrat.pdf', 'envoi.pdf', 'rate.pdf']);
   });
 
-  it('emits removed for the stored file a new one replaces', async () => {
-    const { fixture, host, upload } = await setupSingle();
-    upload.add([pdf('photo.pdf', 50)]);
-    await flush(fixture);
+  it('makes only the completed file name openable', async () => {
+    const { fixture, host } = await setupList([storedUploadFile(CONTRACT), uploading, failed]);
+    const buttons = query<HTMLButtonElement>(fixture, 'button.ui-file-upload-item-name');
+    expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual(['Ouvrir contrat.pdf']);
 
+    buttons[0].click();
+    await flush(fixture);
+    expect(host.opened.map((f) => f.id)).toEqual(['srv-1']);
+  });
+
+  it('leaves the failed files out of the total', async () => {
+    const { fixture } = await setupList([storedUploadFile(CONTRACT), uploading, failed]);
+    const total = query(fixture, '.ui-file-upload-list-total')[0];
+    expect(total.textContent?.trim()).toBe('2 fichiers · 240 B');
+  });
+
+  it('emits remove with the file, and renders the row actions', async () => {
+    const { fixture, host } = await setupList([storedUploadFile(CONTRACT)]);
+    expect(query(fixture, '.see').map((el) => el.textContent?.trim())).toEqual([
+      'Voir contrat.pdf',
+    ]);
+
+    query<HTMLButtonElement>(fixture, '.ui-file-upload-item-remove')[0].click();
+    await flush(fixture);
     expect(host.removed.map((f) => f.id)).toEqual(['srv-1']);
-    expect(rowNames(fixture)).toEqual(['photo.pdf']);
   });
 });

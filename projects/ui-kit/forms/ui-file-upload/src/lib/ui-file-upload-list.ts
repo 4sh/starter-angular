@@ -1,109 +1,75 @@
-import { booleanAttribute, Component, computed, input, output } from '@angular/core';
-import { UiIcon, UiIconSize } from '@4sh/ui-kit/base/ui-icon';
-import { UiSpinner } from '@4sh/ui-kit/informative/ui-spinner';
-import { formatFileSize, UiUploadFile } from './ui-file-upload.model';
+import { booleanAttribute, Component, computed, input, output, TemplateRef } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { formatLabel } from '@4sh/ui-kit/forms';
+import { UiFileUploadItem } from './ui-file-upload-item';
+import { formatFileSize, UiUploadFile } from './ui-file-upload.model';
 
 export type UiFileUploadListSize = 'default' | 'small';
 
 /**
- * ui-file-upload-list — a single file row (the repeatable unit of an upload list).
+ * ui-file-upload-list — the list of an app's files: stored ones, uploads in progress, failures.
  *
- * Presentational: shows a leading thumbnail (for images) or file icon, the file
- * name + size/status, and a remove button. With `openable`, the name becomes a button emitting
- * `open` (e.g. to preview the file); content projected into the row lands next to the remove
- * button, for extra actions. While the file is uploading it swaps
- * the leading icon for a `ui-spinner` and reveals a slim progress bar.
- *
- * Named to mirror the Figma component; the uploader stacks one row per file.
+ * Presentational and stateless: the app owns `files` and decides what `open` and `remove` do
+ * (preview, server deletion, `ui-file-upload`'s `remove()` for a queued file…). One
+ * `ui-file-upload-item` per file; only a sent or stored file (`completed`) has an openable name.
+ * The optional total counts the files that take room, failed ones left out — the same scope as
+ * `ui-file-upload`'s `maxTotalSize`.
  */
 @Component({
   selector: 'ui-file-upload-list',
-  imports: [UiIcon, UiSpinner],
+  imports: [NgTemplateOutlet, UiFileUploadItem],
   templateUrl: './ui-file-upload-list.html',
   styleUrl: './ui-file-upload-list.scss',
 })
 export class UiFileUploadList {
-  /** The file to display (name/size/status/progress/preview). */
-  file = input.required<UiUploadFile>();
-  /** Size of the file rows. */
+  /** The files to list, in order (stored, uploading, failed…). */
+  files = input<readonly UiUploadFile[]>([]);
+  /** Size of the rows. */
   size = input<UiFileUploadListSize>('default');
-  /** FontAwesome icon for non-image files. */
-  icon = input<string>('file');
-  /** Whether the remove button is shown. */
+  /** Whether each row shows its remove button. */
   removable = input(true, { transform: booleanAttribute });
-  /** Makes the file name a button emitting `open`. */
+  /** Makes the name of each sent or stored file (`completed`) a button emitting `open`. */
   openable = input(false, { transform: booleanAttribute });
-  /** Accessible name of the file name button (`openable`) — `{0}` is the file name. */
+  /** Show the file count and total size under the list, failed files left out. */
+  showTotal = input(false, { transform: booleanAttribute });
+  /** Extra actions on each row, next to its remove button (context: `{ $implicit: UiUploadFile, remove, open }`). */
+  fileActionsTemplate = input<TemplateRef<unknown>>();
+
+  /** Accessible name of the list. */
+  ariaLabel = input<string>();
+  /** Total under the list (`showTotal`) — `{0}` is the file count, `{1}` the total size. */
+  totalLabel = input<string>('{0} fichiers · {1}');
+  /** Accessible name of a file name button (`openable`) — `{0}` is the file name. */
   openLabel = input<string>('Ouvrir {0}');
-  /** Accessible name of the remove button (raw text — the file name is appended in the template). */
+  /** Accessible name of a remove button (raw text — the file name is appended). */
   removeAriaLabel = input<string>('Supprimer le fichier');
-  /** Fallback error text when the file carries no message. */
+  /** Fallback error text when a failed file carries no message. */
   failedLabel = input<string>('Échec');
-  /** Accessible name of the upload spinner — `{0}` is the file name. */
+  /** Accessible name of a row's upload spinner — `{0}` is the file name. */
   uploadingLabel = input<string>('Téléversement de {0}');
-  /** Accessible name of the progress bar — `{0}` is the file name. */
+  /** Accessible name of a row's progress bar — `{0}` is the file name. */
   progressLabel = input<string>('Progression du téléversement de {0}');
 
-  /** Emitted when the remove button is activated. */
-  remove = output<UiUploadFile>();
-  /** Emitted when the file name is activated (`openable`). */
+  /** A file name was activated (`openable`, completed file only). */
   open = output<UiUploadFile>();
+  /** A row's remove button was activated: the app removes the file. */
+  remove = output<UiUploadFile>();
 
-  /** @ignore Formatted size (e.g. "2.5 MB"). */
-  protected readonly sizeLabel = computed(() => formatFileSize(this.file().size));
-
-  /** @ignore Accessible name of the file name button (`{0}` filled with the file name). */
-  protected readonly openAriaLabel = computed(() =>
-    formatLabel(this.openLabel(), this.file().name),
-  );
-
-  /** @ignore Accessible name of the upload spinner (`{0}` filled with the file name). */
-  protected readonly uploadingAriaLabel = computed(() =>
-    formatLabel(this.uploadingLabel(), this.file().name),
-  );
-
-  /** @ignore Accessible name of the progress bar (`{0}` filled with the file name). */
-  protected readonly progressAriaLabel = computed(() =>
-    formatLabel(this.progressLabel(), this.file().name),
-  );
-
-  /** @ignore Uploading in progress → show the spinner + progress bar. */
-  protected readonly isUploading = computed(() => this.file().status === 'uploading');
-
-  /** @ignore Error state → surface the message + error styling. */
-  protected readonly isError = computed(() => this.file().status === 'error');
-
-  /** @ignore Image with a usable preview URL → render a thumbnail. */
-  protected readonly thumbnail = computed(() => this.file().objectUrl ?? null);
-
-  /** @ignore Secondary line: error message, else size (+ status hint). */
-  protected readonly infoLabel = computed(() => {
-    const f = this.file();
-    if (f.status === 'error') return f.error ?? this.failedLabel();
-    if (f.status === 'uploading') return `${this.sizeLabel()} · ${Math.round(f.progress)} %`;
-    return this.sizeLabel();
+  /** @ignore File count and total size, failed files left out (they are stored nowhere). */
+  protected readonly totalSummary = computed(() => {
+    const counted = this.files().filter((f) => f.status !== 'error');
+    const size = counted.reduce((sum, f) => sum + f.size, 0);
+    return formatLabel(this.totalLabel(), counted.length, formatFileSize(size));
   });
-
-  /** @ignore */
-  protected readonly iconSize = computed<UiIconSize>(() => (this.size() === 'small' ? 'sm' : 'md'));
 
   /** @ignore */
   protected readonly classes = computed(() => {
     const c = ['ui-file-upload-list'];
     if (this.size() !== 'default') c.push(`_${this.size()}`);
-    if (this.isError()) c.push('_error');
-    if (this.thumbnail()) c.push('_has-thumb');
     return c.join(' ');
   });
 
-  /** @ignore */
-  protected onRemove(): void {
-    this.remove.emit(this.file());
-  }
-
-  /** @ignore */
-  protected onOpen(): void {
-    this.open.emit(this.file());
-  }
+  // --- Bound refs for the actions template (stable identities) ---------
+  /** @ignore */ protected readonly removeFn = (f: UiUploadFile): void => this.remove.emit(f);
+  /** @ignore */ protected readonly openFn = (f: UiUploadFile): void => this.open.emit(f);
 }
