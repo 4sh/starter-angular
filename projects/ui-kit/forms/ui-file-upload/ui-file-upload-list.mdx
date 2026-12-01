@@ -6,14 +6,21 @@ import * as ListStories from './ui-file-upload-list.stories';
 
 # ui-file-upload-list
 
-Ligne de fichier — l'**unité répétée** d'une liste de téléversement (miroir du
-composant Figma). [ui-file-upload](?path=/docs/components-ui-forms-ui-file-upload--docs)
-en empile une par fichier. Présentationnelle : vignette (images) ou icône de
-fichier, nom + taille/état, bouton de suppression. Pendant le téléversement, le
-marqueur bascule sur `ui-spinner` et une barre de progression apparaît.
+Liste des fichiers d'une application — pièces enregistrées côté serveur, envois en cours,
+échecs. **Présentationnelle et sans état** : l'application lui passe `files`
+(`UiUploadFile[]`) et décide de ce que font `open` (aperçu, téléchargement) et `remove`
+(suppression côté serveur, ou `remove()` de
+[ui-file-upload](?path=/docs/components-ui-forms-ui-file-upload--docs) pour un fichier de sa
+file d'attente). Elle empile une ligne
+[ui-file-upload-item](?path=/docs/components-ui-forms-ui-file-upload-item--docs) par fichier.
 
-Avec `openable`, le nom devient un bouton qui émet `open` (aperçu, téléchargement).
-Le contenu projeté dans la ligne s'insère à côté de la corbeille, pour d'autres actions.
+- `openable` rend cliquable le nom des fichiers **envoyés ou enregistrés** (`completed`)
+  seulement : un envoi en cours ou en échec n'a rien à ouvrir.
+- `showTotal` affiche le nombre de fichiers et leur taille totale, **échecs exclus** — le même
+  périmètre que le plafond `maxTotalSize` de la zone.
+- `fileActionsTemplate` ajoute des actions à côté de la corbeille de chaque ligne (contexte :
+  le fichier, `remove`, `open`).
+- `storedUploadFile()` transforme une pièce du serveur (`UiStoredFile`) en ligne.
 
 <Canvas of={ListStories.Default} />
 
@@ -21,13 +28,14 @@ Le contenu projeté dans la ligne s'insère à côté de la corbeille, pour d'au
 
 <ArgTypes of={ListStories} />
 
-## États
+## Actions
 
-<Canvas of={ListStories.Uploading} />
-<Canvas of={ListStories.ErrorState} />
-<Canvas of={ListStories.ImageThumbnail} />
+<Canvas of={ListStories.WithActions} />
+
+## Variantes
+
 <Canvas of={ListStories.Small} />
-<Canvas of={ListStories.Openable} />
+<Canvas of={ListStories.Empty} />
 
 ## Accessibilité
 
@@ -40,24 +48,22 @@ Le contenu projeté dans la ligne s'insère à côté de la corbeille, pour d'au
   </thead>
   <tbody>
     <tr>
-      <td><strong>Suppression</strong></td>
-      <td>Vrai <code>&lt;button&gt;</code> avec <code>aria-label</code> incluant le nom du fichier.</td>
+      <td><strong>Liste</strong></td>
+      <td>Vraie liste <code>&lt;ul role="list"&gt;</code>, nommée par <code>ariaLabel</code> si fourni.</td>
     </tr>
     <tr>
-      <td><strong>Nom cliquable</strong></td>
-      <td>Avec <code>openable</code>, vrai <code>&lt;button&gt;</code> dont le nom accessible (<code>openLabel</code>, « Ouvrir {0} ») contient le nom affiché ; anneau de focus distinct du survol.</td>
+      <td><strong>Lignes</strong></td>
+      <td>Suppression, nom cliquable et progression : voir <code>ui-file-upload-item</code>. Leurs libellés se règlent depuis la liste (<code>openLabel</code>, <code>removeAriaLabel</code>, <code>uploadingLabel</code>, <code>progressLabel</code>, <code>failedLabel</code>).</td>
     </tr>
     <tr>
-      <td><strong>Progression</strong></td>
-      <td>Barre <code>role="progressbar"</code> (<code>aria-valuenow</code>/<code>min</code>/<code>max</code>) ; <code>ui-spinner</code> en région <code>status</code>.</td>
-    </tr>
-    <tr>
-      <td><strong>Vignette</strong></td>
-      <td>Décorative (<code>alt=""</code>) — le nom du fichier reste le texte lu.</td>
+      <td><strong>Total</strong></td>
+      <td>Annoncé poliment (<code>aria-live="polite"</code>) quand il change.</td>
     </tr>
   </tbody>
 </table>
 
 ## Theming
+
+Les lignes ont leur propre configuration : voir [ui-file-upload-item](?path=/docs/components-ui-forms-ui-file-upload-item--docs).
 
 <ConfigTable of="ui-file-upload-list" />

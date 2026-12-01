@@ -16,6 +16,57 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ## [Unreleased]
 
+### Added
+
+- **`ui-file-upload-list` : la liste des fichiers de l'application** (FSHSP-274). Elle reçoit
+  `files` (`UiUploadFile[]` : pièces enregistrées, envois en cours, échecs), émet `open` et
+  `remove` par fichier, affiche un total en option (`showTotal`, `totalLabel`) et accepte un
+  emplacement d'actions par ligne (`fileActionsTemplate`). Les libellés des lignes se règlent
+  depuis la liste. `storedUploadFile()` transforme une pièce du serveur (`UiStoredFile`) en
+  ligne. Hooks `--ui-file-upload-list-gap` et `--ui-file-upload-list-total-*`.
+- **`ui-file-upload` : `currentCount` et `currentTotalSize`** (FSHSP-274). Le nombre et la
+  taille des fichiers que l'application détient déjà, comptés par `fileLimit` et
+  `maxTotalSize` avec la file d'attente de la zone.
+
+### Changed
+
+- ⚠️ **`ui-file-upload` devient une zone de dépôt, la liste passe à l'application**
+  (FSHSP-274). La zone ne garde plus que les fichiers qu'elle n'a pas encore remis (sa file
+  d'attente : en attente, en cours d'envoi, en échec), exposés par `files()`. Un fichier envoyé
+  — XHR intégré ou `markUploaded()` — quitte la file et sort par `uploaded` (désormais émis
+  aussi en `customUpload`), au statut `completed`, sans aperçu. La zone ne dessine plus de
+  liste. **Migration** :
+  - `initialFiles` est retiré : passez les pièces à `ui-file-upload-list` (`files`, avec
+    `storedUploadFile()`), suivies de `upload.files()` pour les envois en cours et les échecs.
+    Ajoutez à votre liste les fichiers reçus par `uploaded`.
+  - `showFileList`, `fileTemplate` et `contentTemplate` sont retirés (la zone n'a plus de
+    liste) ; `showTotal`, `totalLabel`, `openable` et `fileActionsTemplate` passent sur
+    `ui-file-upload-list`. La sortie `fileOpen` devient `open` sur la liste.
+  - `fileLimit` et `maxTotalSize` ne voient plus les pièces de l'application : passez leur
+    nombre et leur taille dans `currentCount` et `currentTotalSize`.
+  - `files()`, `filesChange` et `removed` ne portent plus que des `UiLocalUploadFile` de la
+    file ; `remove()` ignore un fichier qu'elle ne détient pas, `clear()` la vide entière.
+  - Hooks retirés de la zone : `--ui-file-upload-content-gap` (→ `--ui-file-upload-list-gap`),
+    `--ui-file-upload-total-color` et `--ui-file-upload-total-font-size`
+    (→ `--ui-file-upload-list-total-*`).
+- ⚠️ **La ligne de fichier `ui-file-upload-list` est renommée `ui-file-upload-item`**
+  (FSHSP-274), utilisable seule : sélecteur, classe `UiFileUploadItem`, type
+  `UiFileUploadItemSize`, classes CSS `.ui-file-upload-item-*`. Ses hooks
+  `--ui-file-upload-list-*` deviennent `--ui-file-upload-item-*`, comme
+  `--ui-file-upload-name-weight` et `--ui-file-upload-meta-weight`.
+
+### Fixed
+
+- **`ui-file-upload-item` : seul un fichier envoyé ou enregistré a un nom cliquable**
+  (FSHSP-274). Avec `openable`, le nom d'une ligne en cours d'envoi ou en échec était souligné
+  alors qu'il n'y avait rien à ouvrir.
+- **`ui-file-upload-list` : le total ne compte plus les fichiers en échec** (FSHSP-274), comme
+  le plafond `maxTotalSize`, qui les ignorait déjà.
+- **Fichier unique : la pièce enregistrée ne disparaît plus avant la réussite du nouvel
+  envoi** (FSHSP-274). Le remplacement revient à l'application ; la documentation et la story
+  « Fichier unique » montrent le modèle (zone masquée tant qu'une pièce est présente, ancienne
+  pièce supprimée sur `uploaded`).
+
 ## [0.17.1] - 2026-11-26
 
 ### Fixed

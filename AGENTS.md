@@ -93,7 +93,7 @@ Rules when working in `projects/ui-kit/`:
   (`./ui-toast.types`) — self-referencing the entry point is a circular dependency.
 - Two entry points must never import each other. A sub-component that consumes its
   parent's model belongs in the parent's entry point (that's why
-  `ui-file-upload-list` ships inside `ui-file-upload`).
+  `ui-file-upload-list` and `ui-file-upload-item` ship inside `ui-file-upload`).
 - Stories/MDX stay **outside** `src/` so Storybook-only imports never leak into the
   packaged build. Their `ConfigTable` import is `../../../../storybook/blocks/config-table`
   (four levels — the category folder adds one, same trap as `ng-package.json` above).

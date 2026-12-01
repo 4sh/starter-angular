@@ -1,56 +1,34 @@
 <div [class]="classes()">
-  <div class="ui-file-upload-list-file">
-    <span class="ui-file-upload-list-media">
-      @if (isUploading()) {
-        <ui-spinner size="small" [ariaLabel]="uploadingAriaLabel()" />
-      } @else if (thumbnail(); as src) {
-        <img class="ui-file-upload-list-thumb" [src]="src" alt="" />
-      } @else {
-        <ui-icon [name]="isError() ? 'triangle-exclamation' : icon()" [size]="iconSize()" />
+  @if (files().length) {
+    <ul class="ui-file-upload-list-items" role="list" [attr.aria-label]="ariaLabel() || null">
+      @for (f of files(); track f.id) {
+        <li>
+          <ui-file-upload-item
+            [file]="f"
+            [size]="size()"
+            [removable]="removable()"
+            [openable]="openable()"
+            [openLabel]="openLabel()"
+            [removeAriaLabel]="removeAriaLabel()"
+            [failedLabel]="failedLabel()"
+            [uploadingLabel]="uploadingLabel()"
+            [progressLabel]="progressLabel()"
+            (remove)="remove.emit($event)"
+            (open)="open.emit($event)"
+          >
+            @if (fileActionsTemplate(); as actions) {
+              <ng-container
+                [ngTemplateOutlet]="actions"
+                [ngTemplateOutletContext]="{ $implicit: f, remove: removeFn, open: openFn }"
+              />
+            }
+          </ui-file-upload-item>
+        </li>
       }
-    </span>
-
-    <span class="ui-file-upload-list-infos">
-      @if (openable()) {
-        <button
-          type="button"
-          class="ui-file-upload-list-name _button"
-          [title]="file().name"
-          [attr.aria-label]="openAriaLabel() || null"
-          (click)="onOpen()"
-        >
-          {{ file().name }}
-        </button>
-      } @else {
-        <span class="ui-file-upload-list-name" [title]="file().name">{{ file().name }}</span>
-      }
-      <span class="ui-file-upload-list-meta">{{ infoLabel() }}</span>
-    </span>
-  </div>
-
-  <ng-content />
-
-  @if (removable()) {
-    <button
-      type="button"
-      class="ui-file-upload-list-remove"
-      [attr.aria-label]="removeAriaLabel() + ' : ' + file().name"
-      (click)="onRemove()"
-    >
-      <ui-icon name="trash" [size]="iconSize()" />
-    </button>
+    </ul>
   }
 
-  @if (isUploading()) {
-    <div
-      class="ui-file-upload-list-progress"
-      role="progressbar"
-      [attr.aria-valuenow]="file().progress"
-      aria-valuemin="0"
-      aria-valuemax="100"
-      [attr.aria-label]="progressAriaLabel()"
-    >
-      <span class="ui-file-upload-list-progress-bar" [style.width.%]="file().progress"></span>
-    </div>
+  @if (showTotal()) {
+    <p class="ui-file-upload-list-total" aria-live="polite">{{ totalSummary() }}</p>
   }
 </div>

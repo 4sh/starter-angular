@@ -188,8 +188,8 @@ import { UiIcon } from '@4sh/ui-kit/base/ui-icon';
 below is literally the path segment, lowercased:
 `@4sh/ui-kit/actions/ui-button`, `@4sh/ui-kit/forms/ui-select`,
 `@4sh/ui-kit/forms/ui-datepicker`…
-(61 components in total — `ui-file-upload-list` ships inside `ui-file-upload`,
-whose model it consumes.)
+(62 components in total — `ui-file-upload-list` and `ui-file-upload-item` ship inside `ui-file-upload`,
+whose model they consume.)
 
 | Family      | Entry points                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

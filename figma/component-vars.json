@@ -10,8 +10,8 @@
         "Mode 1"
       ],
       "counts": {
-        "tokens": 1438,
-        "alias": 1280,
+        "tokens": 1439,
+        "alias": 1281,
         "literal": 158,
         "skipped": 82,
         "derivedDescriptions": 223
@@ -13036,30 +13036,6 @@
         }
       }
     },
-    "content": {
-      "gap": {
-        "$value": "{metrics.units.sm}",
-        "$type": "dimension",
-        "$description": "Espacement entre les lignes de fichier.",
-        "$extensions": {
-          "com.figma": {
-            "resolvedType": "FLOAT",
-            "scopes": [
-              "GAP"
-            ],
-            "codeSyntax": {
-              "WEB": "var(--ui-file-upload-content-gap)"
-            }
-          },
-          "com.4sh.ui-kit": {
-            "cssVar": "--ui-file-upload-content-gap",
-            "component": "ui-file-upload",
-            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
-            "descriptionSource": "scss"
-          }
-        }
-      }
-    },
     "field": {
       "font-size": {
         "$value": "{responsive.size.typography.text.default}",
@@ -13281,7 +13257,7 @@
         },
         "com.4sh.ui-kit": {
           "cssVar": "--ui-file-upload-font-family",
-          "component": "ui-file-upload-list",
+          "component": "ui-file-upload-item",
           "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
           "descriptionSource": "scss"
         }
@@ -13290,7 +13266,7 @@
     "gap": {
       "$value": "{metrics.units.default}",
       "$type": "dimension",
-      "$description": "Espacement entre la zone, la barre d'outils et la liste.",
+      "$description": "Espacement entre la zone, la barre d'outils et les messages.",
       "$extensions": {
         "com.figma": {
           "resolvedType": "FLOAT",
@@ -13310,6 +13286,50 @@
       }
     },
     "item": {
+      "color": {
+        "$value": "{semantics.form.high.content.default}",
+        "$type": "color",
+        "$description": "Couleur du texte d'une ligne de fichier (vignette et métadonnées comprises).",
+        "$extensions": {
+          "com.figma": {
+            "resolvedType": "COLOR",
+            "scopes": [
+              "ALL_FILLS"
+            ],
+            "codeSyntax": {
+              "WEB": "var(--ui-file-upload-item-color)"
+            }
+          },
+          "com.4sh.ui-kit": {
+            "cssVar": "--ui-file-upload-item-color",
+            "component": "ui-file-upload-item",
+            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
+            "descriptionSource": "scss"
+          }
+        }
+      },
+      "color-error": {
+        "$value": "{semantics.form.error.content.default}",
+        "$type": "color",
+        "$description": "Couleur du texte d'une ligne en erreur.",
+        "$extensions": {
+          "com.figma": {
+            "resolvedType": "COLOR",
+            "scopes": [
+              "ALL_FILLS"
+            ],
+            "codeSyntax": {
+              "WEB": "var(--ui-file-upload-item-color-error)"
+            }
+          },
+          "com.4sh.ui-kit": {
+            "cssVar": "--ui-file-upload-item-color-error",
+            "component": "ui-file-upload-item",
+            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
+            "descriptionSource": "scss"
+          }
+        }
+      },
       "focus-ring-width": {
         "$value": "{metrics.units.2xs}",
         "$type": "dimension",
@@ -13326,7 +13346,7 @@
           },
           "com.4sh.ui-kit": {
             "cssVar": "--ui-file-upload-item-focus-ring-width",
-            "component": "ui-file-upload-list",
+            "component": "ui-file-upload-item",
             "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
             "descriptionSource": "scss"
           }
@@ -13335,7 +13355,7 @@
       "gap": {
         "$value": "{metrics.units.md}",
         "$type": "dimension",
-        "$description": "Espacement de `ui-file-upload-list` — item.",
+        "$description": "Espacement de `ui-file-upload-item` — item.",
         "$extensions": {
           "com.figma": {
             "resolvedType": "FLOAT",
@@ -13348,7 +13368,7 @@
           },
           "com.4sh.ui-kit": {
             "cssVar": "--ui-file-upload-item-gap",
-            "component": "ui-file-upload-list",
+            "component": "ui-file-upload-item",
             "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
             "descriptionSource": "derived"
           }
@@ -13357,7 +13377,7 @@
       "gap-small": {
         "$value": "{metrics.units.sm}",
         "$type": "dimension",
-        "$description": "Espacement de `ui-file-upload-list` — item (variante `small`).",
+        "$description": "Espacement de `ui-file-upload-item` — item (variante `small`).",
         "$extensions": {
           "com.figma": {
             "resolvedType": "FLOAT",
@@ -13370,7 +13390,7 @@
           },
           "com.4sh.ui-kit": {
             "cssVar": "--ui-file-upload-item-gap-small",
-            "component": "ui-file-upload-list",
+            "component": "ui-file-upload-item",
             "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
             "descriptionSource": "derived"
           }
@@ -13379,7 +13399,7 @@
       "padding-x": {
         "$value": "{metrics.units.default}",
         "$type": "dimension",
-        "$description": "Inset horizontal de `ui-file-upload-list` — item.",
+        "$description": "Inset horizontal de `ui-file-upload-item` — item.",
         "$extensions": {
           "com.figma": {
             "resolvedType": "FLOAT",
@@ -13392,7 +13412,7 @@
           },
           "com.4sh.ui-kit": {
             "cssVar": "--ui-file-upload-item-padding-x",
-            "component": "ui-file-upload-list",
+            "component": "ui-file-upload-item",
             "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
             "descriptionSource": "derived"
           }
@@ -13401,7 +13421,7 @@
       "padding-x-small": {
         "$value": "{metrics.units.md}",
         "$type": "dimension",
-        "$description": "Inset horizontal de `ui-file-upload-list` — item (variante `small`).",
+        "$description": "Inset horizontal de `ui-file-upload-item` — item (variante `small`).",
         "$extensions": {
           "com.figma": {
             "resolvedType": "FLOAT",
@@ -13414,7 +13434,7 @@
           },
           "com.4sh.ui-kit": {
             "cssVar": "--ui-file-upload-item-padding-x-small",
-            "component": "ui-file-upload-list",
+            "component": "ui-file-upload-item",
             "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
             "descriptionSource": "derived"
           }
@@ -13423,7 +13443,7 @@
       "padding-y": {
         "$value": "{metrics.units.md}",
         "$type": "dimension",
-        "$description": "Inset vertical de `ui-file-upload-list` — item.",
+        "$description": "Inset vertical de `ui-file-upload-item` — item.",
         "$extensions": {
           "com.figma": {
             "resolvedType": "FLOAT",
@@ -13436,7 +13456,7 @@
           },
           "com.4sh.ui-kit": {
             "cssVar": "--ui-file-upload-item-padding-y",
-            "component": "ui-file-upload-list",
+            "component": "ui-file-upload-item",
             "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
             "descriptionSource": "derived"
           }
@@ -13445,7 +13465,7 @@
       "padding-y-small": {
         "$value": "{metrics.units.sm}",
         "$type": "dimension",
-        "$description": "Inset vertical de `ui-file-upload-list` — item (variante `small`).",
+        "$description": "Inset vertical de `ui-file-upload-item` — item (variante `small`).",
         "$extensions": {
           "com.figma": {
             "resolvedType": "FLOAT",
@@ -13458,7 +13478,7 @@
           },
           "com.4sh.ui-kit": {
             "cssVar": "--ui-file-upload-item-padding-y-small",
-            "component": "ui-file-upload-list",
+            "component": "ui-file-upload-item",
             "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
             "descriptionSource": "derived"
           }
@@ -13467,7 +13487,7 @@
       "radius": {
         "$value": "{metrics.radius.lg}",
         "$type": "dimension",
-        "$description": "Rayon des coins de `ui-file-upload-list` — item.",
+        "$description": "Rayon des coins de `ui-file-upload-item` — item.",
         "$extensions": {
           "com.figma": {
             "resolvedType": "FLOAT",
@@ -13480,7 +13500,7 @@
           },
           "com.4sh.ui-kit": {
             "cssVar": "--ui-file-upload-item-radius",
-            "component": "ui-file-upload-list",
+            "component": "ui-file-upload-item",
             "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
             "descriptionSource": "derived"
           }
@@ -13489,7 +13509,7 @@
       "radius-small": {
         "$value": "{metrics.radius.md}",
         "$type": "dimension",
-        "$description": "Rayon des coins de `ui-file-upload-list` — item (variante `small`).",
+        "$description": "Rayon des coins de `ui-file-upload-item` — item (variante `small`).",
         "$extensions": {
           "com.figma": {
             "resolvedType": "FLOAT",
@@ -13502,9 +13522,53 @@
           },
           "com.4sh.ui-kit": {
             "cssVar": "--ui-file-upload-item-radius-small",
-            "component": "ui-file-upload-list",
+            "component": "ui-file-upload-item",
             "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
             "descriptionSource": "derived"
+          }
+        }
+      },
+      "stroke": {
+        "$value": "{semantics.form.high.stroke.default}",
+        "$type": "color",
+        "$description": "Couleur de bordure d'une ligne de fichier.",
+        "$extensions": {
+          "com.figma": {
+            "resolvedType": "COLOR",
+            "scopes": [
+              "STROKE_COLOR"
+            ],
+            "codeSyntax": {
+              "WEB": "var(--ui-file-upload-item-stroke)"
+            }
+          },
+          "com.4sh.ui-kit": {
+            "cssVar": "--ui-file-upload-item-stroke",
+            "component": "ui-file-upload-item",
+            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
+            "descriptionSource": "scss"
+          }
+        }
+      },
+      "stroke-error": {
+        "$value": "{semantics.informative.errorHigh.stroke.default}",
+        "$type": "color",
+        "$description": "Couleur de bordure d'une ligne en erreur.",
+        "$extensions": {
+          "com.figma": {
+            "resolvedType": "COLOR",
+            "scopes": [
+              "STROKE_COLOR"
+            ],
+            "codeSyntax": {
+              "WEB": "var(--ui-file-upload-item-stroke-error)"
+            }
+          },
+          "com.4sh.ui-kit": {
+            "cssVar": "--ui-file-upload-item-stroke-error",
+            "component": "ui-file-upload-item",
+            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
+            "descriptionSource": "scss"
           }
         }
       },
@@ -13524,7 +13588,30 @@
           },
           "com.4sh.ui-kit": {
             "cssVar": "--ui-file-upload-item-stroke-width",
-            "component": "ui-file-upload-list",
+            "component": "ui-file-upload-item",
+            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
+            "descriptionSource": "scss"
+          }
+        }
+      },
+      "surface": {
+        "$value": "{semantics.form.high.surface.default}",
+        "$type": "color",
+        "$description": "Fond d'une ligne de fichier.",
+        "$extensions": {
+          "com.figma": {
+            "resolvedType": "COLOR",
+            "scopes": [
+              "FRAME_FILL",
+              "SHAPE_FILL"
+            ],
+            "codeSyntax": {
+              "WEB": "var(--ui-file-upload-item-surface)"
+            }
+          },
+          "com.4sh.ui-kit": {
+            "cssVar": "--ui-file-upload-item-surface",
+            "component": "ui-file-upload-item",
             "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
             "descriptionSource": "scss"
           }
@@ -13548,7 +13635,7 @@
           },
           "com.4sh.ui-kit": {
             "cssVar": "--ui-file-upload-item-infos-gap",
-            "component": "ui-file-upload-list",
+            "component": "ui-file-upload-item",
             "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
             "descriptionSource": "scss"
           }
@@ -13572,7 +13659,7 @@
           },
           "com.4sh.ui-kit": {
             "cssVar": "--ui-file-upload-item-media-gap",
-            "component": "ui-file-upload-list",
+            "component": "ui-file-upload-item",
             "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
             "descriptionSource": "scss"
           }
@@ -13581,7 +13668,7 @@
       "size": {
         "$value": "40px",
         "$type": "dimension",
-        "$description": "Taille de `ui-file-upload-list` — item-media.",
+        "$description": "Taille de `ui-file-upload-item` — item-media.",
         "$extensions": {
           "com.figma": {
             "resolvedType": "FLOAT",
@@ -13594,7 +13681,7 @@
           },
           "com.4sh.ui-kit": {
             "cssVar": "--ui-file-upload-item-media-size",
-            "component": "ui-file-upload-list",
+            "component": "ui-file-upload-item",
             "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
             "descriptionSource": "derived"
           }
@@ -13603,7 +13690,7 @@
       "size-small": {
         "$value": "32px",
         "$type": "dimension",
-        "$description": "Taille de `ui-file-upload-list` — item-media (variante `small`).",
+        "$description": "Taille de `ui-file-upload-item` — item-media (variante `small`).",
         "$extensions": {
           "com.figma": {
             "resolvedType": "FLOAT",
@@ -13616,7 +13703,7 @@
           },
           "com.4sh.ui-kit": {
             "cssVar": "--ui-file-upload-item-media-size-small",
-            "component": "ui-file-upload-list",
+            "component": "ui-file-upload-item",
             "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
             "descriptionSource": "derived"
           }
@@ -13627,7 +13714,7 @@
       "font-size": {
         "$value": "{responsive.size.typography.text.sm}",
         "$type": "dimension",
-        "$description": "Taille de police de `ui-file-upload-list` — item-meta.",
+        "$description": "Taille de police de `ui-file-upload-item` — item-meta.",
         "$extensions": {
           "com.figma": {
             "resolvedType": "FLOAT",
@@ -13640,7 +13727,7 @@
           },
           "com.4sh.ui-kit": {
             "cssVar": "--ui-file-upload-item-meta-font-size",
-            "component": "ui-file-upload-list",
+            "component": "ui-file-upload-item",
             "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
             "descriptionSource": "derived"
           }
@@ -13649,7 +13736,7 @@
       "font-size-small": {
         "$value": "{responsive.size.typography.text.sm}",
         "$type": "dimension",
-        "$description": "Taille de police de `ui-file-upload-list` — item-meta (variante `small`).",
+        "$description": "Taille de police de `ui-file-upload-item` — item-meta (variante `small`).",
         "$extensions": {
           "com.figma": {
             "resolvedType": "FLOAT",
@@ -13662,18 +13749,85 @@
           },
           "com.4sh.ui-kit": {
             "cssVar": "--ui-file-upload-item-meta-font-size-small",
-            "component": "ui-file-upload-list",
+            "component": "ui-file-upload-item",
             "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
             "descriptionSource": "derived"
+          }
+        }
+      },
+      "weight": {
+        "$value": "{typography.weight.light}",
+        "$type": "string",
+        "$description": "Graisse des métadonnées.",
+        "$extensions": {
+          "com.figma": {
+            "resolvedType": "STRING",
+            "scopes": [
+              "FONT_WEIGHT",
+              "FONT_STYLE"
+            ],
+            "codeSyntax": {
+              "WEB": "var(--ui-file-upload-item-meta-weight)"
+            }
+          },
+          "com.4sh.ui-kit": {
+            "cssVar": "--ui-file-upload-item-meta-weight",
+            "component": "ui-file-upload-item",
+            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
+            "descriptionSource": "scss"
           }
         }
       }
     },
     "item-name": {
+      "color": {
+        "$value": "{semantics.actions.low.content.default}",
+        "$type": "color",
+        "$description": "Couleur du nom cliquable.",
+        "$extensions": {
+          "com.figma": {
+            "resolvedType": "COLOR",
+            "scopes": [
+              "ALL_FILLS"
+            ],
+            "codeSyntax": {
+              "WEB": "var(--ui-file-upload-item-name-color)"
+            }
+          },
+          "com.4sh.ui-kit": {
+            "cssVar": "--ui-file-upload-item-name-color",
+            "component": "ui-file-upload-item",
+            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
+            "descriptionSource": "scss"
+          }
+        }
+      },
+      "color-hover": {
+        "$value": "{semantics.actions.low.content.hover}",
+        "$type": "color",
+        "$description": "Couleur du nom cliquable au survol.",
+        "$extensions": {
+          "com.figma": {
+            "resolvedType": "COLOR",
+            "scopes": [
+              "ALL_FILLS"
+            ],
+            "codeSyntax": {
+              "WEB": "var(--ui-file-upload-item-name-color-hover)"
+            }
+          },
+          "com.4sh.ui-kit": {
+            "cssVar": "--ui-file-upload-item-name-color-hover",
+            "component": "ui-file-upload-item",
+            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
+            "descriptionSource": "scss"
+          }
+        }
+      },
       "font-size": {
         "$value": "{responsive.size.typography.title.sm}",
         "$type": "dimension",
-        "$description": "Taille de police de `ui-file-upload-list` — item-name.",
+        "$description": "Taille de police de `ui-file-upload-item` — item-name.",
         "$extensions": {
           "com.figma": {
             "resolvedType": "FLOAT",
@@ -13686,7 +13840,7 @@
           },
           "com.4sh.ui-kit": {
             "cssVar": "--ui-file-upload-item-name-font-size",
-            "component": "ui-file-upload-list",
+            "component": "ui-file-upload-item",
             "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
             "descriptionSource": "derived"
           }
@@ -13695,7 +13849,7 @@
       "font-size-small": {
         "$value": "{responsive.size.typography.text.md}",
         "$type": "dimension",
-        "$description": "Taille de police de `ui-file-upload-list` — item-name (variante `small`).",
+        "$description": "Taille de police de `ui-file-upload-item` — item-name (variante `small`).",
         "$extensions": {
           "com.figma": {
             "resolvedType": "FLOAT",
@@ -13708,7 +13862,7 @@
           },
           "com.4sh.ui-kit": {
             "cssVar": "--ui-file-upload-item-name-font-size-small",
-            "component": "ui-file-upload-list",
+            "component": "ui-file-upload-item",
             "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
             "descriptionSource": "derived"
           }
@@ -13730,7 +13884,54 @@
           },
           "com.4sh.ui-kit": {
             "cssVar": "--ui-file-upload-item-name-radius",
-            "component": "ui-file-upload-list",
+            "component": "ui-file-upload-item",
+            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
+            "descriptionSource": "scss"
+          }
+        }
+      },
+      "weight": {
+        "$value": "{typography.weight.bold}",
+        "$type": "string",
+        "$description": "Graisse du nom.",
+        "$extensions": {
+          "com.figma": {
+            "resolvedType": "STRING",
+            "scopes": [
+              "FONT_WEIGHT",
+              "FONT_STYLE"
+            ],
+            "codeSyntax": {
+              "WEB": "var(--ui-file-upload-item-name-weight)"
+            }
+          },
+          "com.4sh.ui-kit": {
+            "cssVar": "--ui-file-upload-item-name-weight",
+            "component": "ui-file-upload-item",
+            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
+            "descriptionSource": "scss"
+          }
+        }
+      }
+    },
+    "item-name-focus-ring": {
+      "color": {
+        "$value": "{semantics.form.high.stroke.focused}",
+        "$type": "color",
+        "$description": "Couleur de l'anneau de focus du nom cliquable.",
+        "$extensions": {
+          "com.figma": {
+            "resolvedType": "COLOR",
+            "scopes": [
+              "ALL_FILLS"
+            ],
+            "codeSyntax": {
+              "WEB": "var(--ui-file-upload-item-name-focus-ring-color)"
+            }
+          },
+          "com.4sh.ui-kit": {
+            "cssVar": "--ui-file-upload-item-name-focus-ring-color",
+            "component": "ui-file-upload-item",
             "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
             "descriptionSource": "scss"
           }
@@ -13754,7 +13955,7 @@
           },
           "com.4sh.ui-kit": {
             "cssVar": "--ui-file-upload-item-progress-color",
-            "component": "ui-file-upload-list",
+            "component": "ui-file-upload-item",
             "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
             "descriptionSource": "scss"
           }
@@ -13776,7 +13977,30 @@
           },
           "com.4sh.ui-kit": {
             "cssVar": "--ui-file-upload-item-progress-height",
-            "component": "ui-file-upload-list",
+            "component": "ui-file-upload-item",
+            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
+            "descriptionSource": "scss"
+          }
+        }
+      },
+      "surface": {
+        "$value": "{semantics.form.high.surface.hover}",
+        "$type": "color",
+        "$description": "Fond de la piste de progression.",
+        "$extensions": {
+          "com.figma": {
+            "resolvedType": "COLOR",
+            "scopes": [
+              "FRAME_FILL",
+              "SHAPE_FILL"
+            ],
+            "codeSyntax": {
+              "WEB": "var(--ui-file-upload-item-progress-surface)"
+            }
+          },
+          "com.4sh.ui-kit": {
+            "cssVar": "--ui-file-upload-item-progress-surface",
+            "component": "ui-file-upload-item",
             "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
             "descriptionSource": "scss"
           }
@@ -13784,6 +14008,50 @@
       }
     },
     "item-remove": {
+      "color": {
+        "$value": "{semantics.form.high.content.default}",
+        "$type": "color",
+        "$description": "Couleur du bouton de retrait.",
+        "$extensions": {
+          "com.figma": {
+            "resolvedType": "COLOR",
+            "scopes": [
+              "ALL_FILLS"
+            ],
+            "codeSyntax": {
+              "WEB": "var(--ui-file-upload-item-remove-color)"
+            }
+          },
+          "com.4sh.ui-kit": {
+            "cssVar": "--ui-file-upload-item-remove-color",
+            "component": "ui-file-upload-item",
+            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
+            "descriptionSource": "scss"
+          }
+        }
+      },
+      "color-hover": {
+        "$value": "{semantics.global.text.default}",
+        "$type": "color",
+        "$description": "Couleur du bouton de retrait au survol.",
+        "$extensions": {
+          "com.figma": {
+            "resolvedType": "COLOR",
+            "scopes": [
+              "ALL_FILLS"
+            ],
+            "codeSyntax": {
+              "WEB": "var(--ui-file-upload-item-remove-color-hover)"
+            }
+          },
+          "com.4sh.ui-kit": {
+            "cssVar": "--ui-file-upload-item-remove-color-hover",
+            "component": "ui-file-upload-item",
+            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
+            "descriptionSource": "scss"
+          }
+        }
+      },
       "padding": {
         "$value": "{metrics.units.2xs}",
         "$type": "dimension",
@@ -13800,7 +14068,7 @@
           },
           "com.4sh.ui-kit": {
             "cssVar": "--ui-file-upload-item-remove-padding",
-            "component": "ui-file-upload-list",
+            "component": "ui-file-upload-item",
             "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
             "descriptionSource": "scss"
           }
@@ -13822,7 +14090,31 @@
           },
           "com.4sh.ui-kit": {
             "cssVar": "--ui-file-upload-item-remove-radius",
-            "component": "ui-file-upload-list",
+            "component": "ui-file-upload-item",
+            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
+            "descriptionSource": "scss"
+          }
+        }
+      }
+    },
+    "item-remove-focus-ring": {
+      "color": {
+        "$value": "{semantics.form.high.stroke.focused}",
+        "$type": "color",
+        "$description": "Couleur de l'anneau de focus du bouton de retrait.",
+        "$extensions": {
+          "com.figma": {
+            "resolvedType": "COLOR",
+            "scopes": [
+              "ALL_FILLS"
+            ],
+            "codeSyntax": {
+              "WEB": "var(--ui-file-upload-item-remove-focus-ring-color)"
+            }
+          },
+          "com.4sh.ui-kit": {
+            "cssVar": "--ui-file-upload-item-remove-focus-ring-color",
+            "component": "ui-file-upload-item",
             "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
             "descriptionSource": "scss"
           }
@@ -13846,7 +14138,7 @@
           },
           "com.4sh.ui-kit": {
             "cssVar": "--ui-file-upload-item-thumb-radius",
-            "component": "ui-file-upload-list",
+            "component": "ui-file-upload-item",
             "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
             "descriptionSource": "scss"
           }
@@ -13854,111 +14146,22 @@
       }
     },
     "list": {
-      "color": {
-        "$value": "{semantics.form.high.content.default}",
-        "$type": "color",
-        "$description": "Couleur du texte d'une ligne de fichier (vignette et métadonnées comprises).",
+      "gap": {
+        "$value": "{metrics.units.sm}",
+        "$type": "dimension",
+        "$description": "Espacement entre les lignes, et entre la liste et le total.",
         "$extensions": {
           "com.figma": {
-            "resolvedType": "COLOR",
+            "resolvedType": "FLOAT",
             "scopes": [
-              "ALL_FILLS"
+              "GAP"
             ],
             "codeSyntax": {
-              "WEB": "var(--ui-file-upload-list-color)"
+              "WEB": "var(--ui-file-upload-list-gap)"
             }
           },
           "com.4sh.ui-kit": {
-            "cssVar": "--ui-file-upload-list-color",
-            "component": "ui-file-upload-list",
-            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
-            "descriptionSource": "scss"
-          }
-        }
-      },
-      "color-error": {
-        "$value": "{semantics.form.error.content.default}",
-        "$type": "color",
-        "$description": "Couleur du texte d'une ligne en erreur.",
-        "$extensions": {
-          "com.figma": {
-            "resolvedType": "COLOR",
-            "scopes": [
-              "ALL_FILLS"
-            ],
-            "codeSyntax": {
-              "WEB": "var(--ui-file-upload-list-color-error)"
-            }
-          },
-          "com.4sh.ui-kit": {
-            "cssVar": "--ui-file-upload-list-color-error",
-            "component": "ui-file-upload-list",
-            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
-            "descriptionSource": "scss"
-          }
-        }
-      },
-      "stroke": {
-        "$value": "{semantics.form.high.stroke.default}",
-        "$type": "color",
-        "$description": "Couleur de bordure d'une ligne de fichier.",
-        "$extensions": {
-          "com.figma": {
-            "resolvedType": "COLOR",
-            "scopes": [
-              "STROKE_COLOR"
-            ],
-            "codeSyntax": {
-              "WEB": "var(--ui-file-upload-list-stroke)"
-            }
-          },
-          "com.4sh.ui-kit": {
-            "cssVar": "--ui-file-upload-list-stroke",
-            "component": "ui-file-upload-list",
-            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
-            "descriptionSource": "scss"
-          }
-        }
-      },
-      "stroke-error": {
-        "$value": "{semantics.informative.errorHigh.stroke.default}",
-        "$type": "color",
-        "$description": "Couleur de bordure d'une ligne en erreur.",
-        "$extensions": {
-          "com.figma": {
-            "resolvedType": "COLOR",
-            "scopes": [
-              "STROKE_COLOR"
-            ],
-            "codeSyntax": {
-              "WEB": "var(--ui-file-upload-list-stroke-error)"
-            }
-          },
-          "com.4sh.ui-kit": {
-            "cssVar": "--ui-file-upload-list-stroke-error",
-            "component": "ui-file-upload-list",
-            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
-            "descriptionSource": "scss"
-          }
-        }
-      },
-      "surface": {
-        "$value": "{semantics.form.high.surface.default}",
-        "$type": "color",
-        "$description": "Fond d'une ligne de fichier.",
-        "$extensions": {
-          "com.figma": {
-            "resolvedType": "COLOR",
-            "scopes": [
-              "FRAME_FILL",
-              "SHAPE_FILL"
-            ],
-            "codeSyntax": {
-              "WEB": "var(--ui-file-upload-list-surface)"
-            }
-          },
-          "com.4sh.ui-kit": {
-            "cssVar": "--ui-file-upload-list-surface",
+            "cssVar": "--ui-file-upload-list-gap",
             "component": "ui-file-upload-list",
             "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
             "descriptionSource": "scss"
@@ -13966,11 +14169,11 @@
         }
       }
     },
-    "list-name": {
+    "list-total": {
       "color": {
-        "$value": "{semantics.actions.low.content.default}",
+        "$value": "{semantics.global.text.muted}",
         "$type": "color",
-        "$description": "Couleur du nom cliquable.",
+        "$description": "Couleur du total sous la liste.",
         "$extensions": {
           "com.figma": {
             "resolvedType": "COLOR",
@@ -13978,152 +14181,55 @@
               "ALL_FILLS"
             ],
             "codeSyntax": {
-              "WEB": "var(--ui-file-upload-list-name-color)"
+              "WEB": "var(--ui-file-upload-list-total-color)"
             }
           },
           "com.4sh.ui-kit": {
-            "cssVar": "--ui-file-upload-list-name-color",
+            "cssVar": "--ui-file-upload-list-total-color",
             "component": "ui-file-upload-list",
             "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
             "descriptionSource": "scss"
           }
         }
       },
-      "color-hover": {
-        "$value": "{semantics.actions.low.content.hover}",
-        "$type": "color",
-        "$description": "Couleur du nom cliquable au survol.",
+      "font-size": {
+        "$value": "{responsive.size.typography.text.md}",
+        "$type": "dimension",
+        "$description": "Taille du total sous la liste.",
         "$extensions": {
           "com.figma": {
-            "resolvedType": "COLOR",
+            "resolvedType": "FLOAT",
             "scopes": [
-              "ALL_FILLS"
+              "FONT_SIZE"
             ],
             "codeSyntax": {
-              "WEB": "var(--ui-file-upload-list-name-color-hover)"
+              "WEB": "var(--ui-file-upload-list-total-font-size)"
             }
           },
           "com.4sh.ui-kit": {
-            "cssVar": "--ui-file-upload-list-name-color-hover",
-            "component": "ui-file-upload-list",
-            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
-            "descriptionSource": "scss"
-          }
-        }
-      }
-    },
-    "list-name-focus-ring": {
-      "color": {
-        "$value": "{semantics.form.high.stroke.focused}",
-        "$type": "color",
-        "$description": "Couleur de l'anneau de focus du nom cliquable.",
-        "$extensions": {
-          "com.figma": {
-            "resolvedType": "COLOR",
-            "scopes": [
-              "ALL_FILLS"
-            ],
-            "codeSyntax": {
-              "WEB": "var(--ui-file-upload-list-name-focus-ring-color)"
-            }
-          },
-          "com.4sh.ui-kit": {
-            "cssVar": "--ui-file-upload-list-name-focus-ring-color",
-            "component": "ui-file-upload-list",
-            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
-            "descriptionSource": "scss"
-          }
-        }
-      }
-    },
-    "list-progress": {
-      "surface": {
-        "$value": "{semantics.form.high.surface.hover}",
-        "$type": "color",
-        "$description": "Fond de la piste de progression.",
-        "$extensions": {
-          "com.figma": {
-            "resolvedType": "COLOR",
-            "scopes": [
-              "FRAME_FILL",
-              "SHAPE_FILL"
-            ],
-            "codeSyntax": {
-              "WEB": "var(--ui-file-upload-list-progress-surface)"
-            }
-          },
-          "com.4sh.ui-kit": {
-            "cssVar": "--ui-file-upload-list-progress-surface",
-            "component": "ui-file-upload-list",
-            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
-            "descriptionSource": "scss"
-          }
-        }
-      }
-    },
-    "list-remove": {
-      "color": {
-        "$value": "{semantics.form.high.content.default}",
-        "$type": "color",
-        "$description": "Couleur du bouton de retrait.",
-        "$extensions": {
-          "com.figma": {
-            "resolvedType": "COLOR",
-            "scopes": [
-              "ALL_FILLS"
-            ],
-            "codeSyntax": {
-              "WEB": "var(--ui-file-upload-list-remove-color)"
-            }
-          },
-          "com.4sh.ui-kit": {
-            "cssVar": "--ui-file-upload-list-remove-color",
+            "cssVar": "--ui-file-upload-list-total-font-size",
             "component": "ui-file-upload-list",
             "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
             "descriptionSource": "scss"
           }
         }
       },
-      "color-hover": {
-        "$value": "{semantics.global.text.default}",
-        "$type": "color",
-        "$description": "Couleur du bouton de retrait au survol.",
+      "font-size-small": {
+        "$value": "{responsive.size.typography.text.sm}",
+        "$type": "dimension",
+        "$description": "Taille du total sous la liste, taille `small`.",
         "$extensions": {
           "com.figma": {
-            "resolvedType": "COLOR",
+            "resolvedType": "FLOAT",
             "scopes": [
-              "ALL_FILLS"
+              "FONT_SIZE"
             ],
             "codeSyntax": {
-              "WEB": "var(--ui-file-upload-list-remove-color-hover)"
+              "WEB": "var(--ui-file-upload-list-total-font-size-small)"
             }
           },
           "com.4sh.ui-kit": {
-            "cssVar": "--ui-file-upload-list-remove-color-hover",
-            "component": "ui-file-upload-list",
-            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
-            "descriptionSource": "scss"
-          }
-        }
-      }
-    },
-    "list-remove-focus-ring": {
-      "color": {
-        "$value": "{semantics.form.high.stroke.focused}",
-        "$type": "color",
-        "$description": "Couleur de l'anneau de focus du bouton de retrait.",
-        "$extensions": {
-          "com.figma": {
-            "resolvedType": "COLOR",
-            "scopes": [
-              "ALL_FILLS"
-            ],
-            "codeSyntax": {
-              "WEB": "var(--ui-file-upload-list-remove-focus-ring-color)"
-            }
-          },
-          "com.4sh.ui-kit": {
-            "cssVar": "--ui-file-upload-list-remove-focus-ring-color",
+            "cssVar": "--ui-file-upload-list-total-font-size-small",
             "component": "ui-file-upload-list",
             "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
             "descriptionSource": "scss"
@@ -14195,56 +14301,6 @@
           "com.4sh.ui-kit": {
             "cssVar": "--ui-file-upload-messages-gap",
             "component": "ui-file-upload",
-            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
-            "descriptionSource": "scss"
-          }
-        }
-      }
-    },
-    "meta": {
-      "weight": {
-        "$value": "{typography.weight.light}",
-        "$type": "string",
-        "$description": "Graisse des métadonnées.",
-        "$extensions": {
-          "com.figma": {
-            "resolvedType": "STRING",
-            "scopes": [
-              "FONT_WEIGHT",
-              "FONT_STYLE"
-            ],
-            "codeSyntax": {
-              "WEB": "var(--ui-file-upload-meta-weight)"
-            }
-          },
-          "com.4sh.ui-kit": {
-            "cssVar": "--ui-file-upload-meta-weight",
-            "component": "ui-file-upload-list",
-            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
-            "descriptionSource": "scss"
-          }
-        }
-      }
-    },
-    "name": {
-      "weight": {
-        "$value": "{typography.weight.bold}",
-        "$type": "string",
-        "$description": "Graisse du nom.",
-        "$extensions": {
-          "com.figma": {
-            "resolvedType": "STRING",
-            "scopes": [
-              "FONT_WEIGHT",
-              "FONT_STYLE"
-            ],
-            "codeSyntax": {
-              "WEB": "var(--ui-file-upload-name-weight)"
-            }
-          },
-          "com.4sh.ui-kit": {
-            "cssVar": "--ui-file-upload-name-weight",
-            "component": "ui-file-upload-list",
             "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
             "descriptionSource": "scss"
           }
@@ -14538,52 +14594,6 @@
           },
           "com.4sh.ui-kit": {
             "cssVar": "--ui-file-upload-toolbar-gap",
-            "component": "ui-file-upload",
-            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
-            "descriptionSource": "scss"
-          }
-        }
-      }
-    },
-    "total": {
-      "color": {
-        "$value": "{semantics.global.text.muted}",
-        "$type": "color",
-        "$description": "Couleur du total sous la liste.",
-        "$extensions": {
-          "com.figma": {
-            "resolvedType": "COLOR",
-            "scopes": [
-              "ALL_FILLS"
-            ],
-            "codeSyntax": {
-              "WEB": "var(--ui-file-upload-total-color)"
-            }
-          },
-          "com.4sh.ui-kit": {
-            "cssVar": "--ui-file-upload-total-color",
-            "component": "ui-file-upload",
-            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
-            "descriptionSource": "scss"
-          }
-        }
-      },
-      "font-size": {
-        "$value": "{responsive.size.typography.text.md}",
-        "$type": "dimension",
-        "$description": "Taille du total sous la liste.",
-        "$extensions": {
-          "com.figma": {
-            "resolvedType": "FLOAT",
-            "scopes": [
-              "FONT_SIZE"
-            ],
-            "codeSyntax": {
-              "WEB": "var(--ui-file-upload-total-font-size)"
-            }
-          },
-          "com.4sh.ui-kit": {
-            "cssVar": "--ui-file-upload-total-font-size",
             "component": "ui-file-upload",
             "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
             "descriptionSource": "scss"

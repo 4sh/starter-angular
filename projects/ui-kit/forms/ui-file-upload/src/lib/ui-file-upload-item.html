@@ -1,0 +1,56 @@
+<div [class]="classes()">
+  <div class="ui-file-upload-item-file">
+    <span class="ui-file-upload-item-media">
+      @if (isUploading()) {
+        <ui-spinner size="small" [ariaLabel]="uploadingAriaLabel()" />
+      } @else if (thumbnail(); as src) {
+        <img class="ui-file-upload-item-thumb" [src]="src" alt="" />
+      } @else {
+        <ui-icon [name]="isError() ? 'triangle-exclamation' : icon()" [size]="iconSize()" />
+      }
+    </span>
+
+    <span class="ui-file-upload-item-infos">
+      @if (canOpen()) {
+        <button
+          type="button"
+          class="ui-file-upload-item-name _button"
+          [title]="file().name"
+          [attr.aria-label]="openAriaLabel() || null"
+          (click)="onOpen()"
+        >
+          {{ file().name }}
+        </button>
+      } @else {
+        <span class="ui-file-upload-item-name" [title]="file().name">{{ file().name }}</span>
+      }
+      <span class="ui-file-upload-item-meta">{{ infoLabel() }}</span>
+    </span>
+  </div>
+
+  <ng-content />
+
+  @if (removable()) {
+    <button
+      type="button"
+      class="ui-file-upload-item-remove"
+      [attr.aria-label]="removeAriaLabel() + ' : ' + file().name"
+      (click)="onRemove()"
+    >
+      <ui-icon name="trash" [size]="iconSize()" />
+    </button>
+  }
+
+  @if (isUploading()) {
+    <div
+      class="ui-file-upload-item-progress"
+      role="progressbar"
+      [attr.aria-valuenow]="file().progress"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      [attr.aria-label]="progressAriaLabel()"
+    >
+      <span class="ui-file-upload-item-progress-bar" [style.width.%]="file().progress"></span>
+    </div>
+  }
+</div>

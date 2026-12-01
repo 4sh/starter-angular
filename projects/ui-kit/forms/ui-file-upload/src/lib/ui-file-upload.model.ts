@@ -1,15 +1,15 @@
 // =====================================================================
-// Shared model for ui-file-upload and its file-row (ui-file-upload-list).
+// Shared model for ui-file-upload (drop zone), ui-file-upload-list and ui-file-upload-item.
 // =====================================================================
 
 /** Lifecycle of a selected file. */
 export type UiUploadStatus = 'pending' | 'uploading' | 'completed' | 'error';
 
-/** A file selected in the uploader, plus its upload/validation state. */
+/** A file and its upload state: picked in the uploader, or stored server-side and listed by the app. */
 export interface UiUploadFile {
   /** Stable id for tracking (kept across re-renders); the server id for a stored file. */
   readonly id: string;
-  /** The underlying browser File; absent for a file already stored server-side (`initialFiles`). */
+  /** The underlying browser File; absent for a file already stored server-side (`storedUploadFile()`). */
   readonly file?: File;
   /** File name (from the File, exposed for template convenience). */
   readonly name: string;
@@ -30,9 +30,9 @@ export interface UiUploadFile {
 /** A file picked in the browser (selector, drop or `add()`): it always carries its `File`. */
 export type UiLocalUploadFile = UiUploadFile & { readonly file: File };
 
-/** A file already stored server-side, listed with the new ones (`initialFiles`). */
+/** A file already stored server-side, as the app knows it; `storedUploadFile()` makes it a list row. */
 export interface UiStoredFile {
-  /** Server id, kept as the row id: `removed` and `fileOpen` hand it back. */
+  /** Server id, kept as the row id: the list's `open` and `remove` hand it back. */
   readonly id: string;
   /** File name. */
   readonly name: string;
@@ -40,6 +40,18 @@ export interface UiStoredFile {
   readonly size: number;
   /** MIME type, when known. */
   readonly type?: string;
+}
+
+/** A stored file as a list row: status `completed`, no `File`, the server id as row id. */
+export function storedUploadFile(stored: UiStoredFile): UiUploadFile {
+  return {
+    id: stored.id,
+    name: stored.name,
+    size: stored.size,
+    type: stored.type ?? '',
+    status: 'completed',
+    progress: 100,
+  };
 }
 
 /** Whether a file was picked in the browser, as opposed to stored server-side. */
@@ -51,7 +63,7 @@ export function isLocalUploadFile(file: UiUploadFile): file is UiLocalUploadFile
 export interface UiUploadHandlerEvent {
   /** Files awaiting upload (status `pending`), all picked in the browser. */
   files: UiLocalUploadFile[];
-  /** Marks a file as uploaded (sets status `completed`, progress 100). */
+  /** Marks a file as uploaded: it leaves the uploader's queue and is handed over through `uploaded`. */
   markUploaded: (file: UiUploadFile) => void;
   /** Marks a file as failed with an optional message. */
   markError: (file: UiUploadFile, message?: string) => void;
@@ -59,9 +71,10 @@ export interface UiUploadHandlerEvent {
   setProgress: (file: UiUploadFile, progress: number) => void;
 }
 
-/** Emitted when files finish uploading (built-in uploader). */
+/** Emitted when files finish uploading and leave the uploader's queue (built-in or custom upload). */
 export interface UiUploadEvent {
-  files: UiUploadFile[];
+  /** The uploaded files: status `completed`, `File` kept, preview URL already revoked. */
+  files: UiLocalUploadFile[];
   /** Raw XHR of the last request (built-in uploader only). */
   xhr?: XMLHttpRequest;
 }
