@@ -62,7 +62,7 @@
     "@angular/compiler-cli": "22.3.0",
     "@compodoc/compodoc": "2.0.0",
     "@eslint/js": "10.0.1",
-    "@figma/code-connect": "2.1.0",
+    "@figma/code-connect": "2.1.1",
     "@inquirer/prompts": "8.8.1",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@schematics/angular": "22.3.0",
@@ -73,7 +73,7 @@
     "@storybook/angular": "10.6.8",
     "@storybook/test-runner": "0.26.1",
     "@types/diff": "8.0.0",
-    "@types/node": "26.6.6",
+    "@types/node": "26.6.11",
     "angular-eslint": "22.8.0",
     "axe-playwright": "2.2.2",
     "diff": "9.0.0",
@@ -94,7 +94,7 @@
     "typescript-eslint": "8.73.0",
     "unified": "11.0.5",
     "unist-util-visit": "5.2.0",
-    "vitest": "5.1.1",
+    "vitest": "5.1.2",
     "wait-on": "9.5.1",
     "zod": "4.6.7"
   }
