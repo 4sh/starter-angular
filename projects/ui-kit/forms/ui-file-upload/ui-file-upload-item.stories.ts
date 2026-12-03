@@ -40,7 +40,7 @@ const meta: Meta<UiFileUploadItem> = {
     layout: 'centered',
     design: {
       type: 'figma',
-      url: 'https://www.figma.com/design/GZww5hdUA49LB8XWeWP6tl/-Projet----UI-Kit?node-id=155-2563&t=inUHXSiILDu9zvad-1',
+      url: 'https://www.figma.com/design/GZww5hdUA49LB8XWeWP6tl/-Projet----UI-Kit?node-id=155-3459&t=inUHXSiILDu9zvad-1',
     },
   },
   argTypes: {
