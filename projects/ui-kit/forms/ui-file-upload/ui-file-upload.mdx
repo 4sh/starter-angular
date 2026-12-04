@@ -79,7 +79,7 @@ comme id de ligne.
 />
 <ui-file-upload-list
   [files]="files()" [openable]="true" [showTotal]="true"
-  (open)="preview($event)" (remove)="onRemove($event)"
+  (openRequest)="preview($event)" (removeRequest)="onRemove($event)"
 />
 ```
 
@@ -126,6 +126,19 @@ l'application, que la zone ignore. Le modèle conseillé :
 - **Remplacez explicitement** : une action « Remplacer » réaffiche la zone ; l'ancienne pièce
   reste en place et n'est supprimée côté serveur qu'à la réussite du nouvel envoi
   (`uploaded`). Si l'envoi échoue, le formulaire garde sa pièce.
+
+### Masquer la zone sans perdre sa file
+
+La file d'attente (`files()`) vit dans l'instance de la zone. Retirer la zone du DOM (`@if`)
+pendant qu'elle détient des fichiers les perd : la ligne disparaît de la liste, un envoi
+intégré est interrompu, et en `customUpload` un `markError` n'atteint plus personne — l'échec
+n'est jamais affiché. C'est ce qui arrive si la zone est masquée dès qu'« un fichier est
+présent », envois en cours compris : elle disparaît au moment où l'envoi commence.
+
+- Décidez d'après les **seules pièces de l'application** (enregistrées), jamais d'après
+  `files()`.
+- Préférez `[hidden]` à `@if` : l'instance et sa file restent en place.
+- En envoi manuel (`auto=false`), attendez que la file soit vide avant de retirer la zone.
 
 <Canvas of={FileUploadStories.SingleFile} />
 

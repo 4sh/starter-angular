@@ -11,8 +11,9 @@ export type UiFileUploadItemSize = 'default' | 'small';
  *
  * Presentational: shows a leading thumbnail (for images) or file icon, the file
  * name + size/status, and a remove button. With `openable`, the name of a sent or stored file
- * (status `completed`) becomes a button emitting `open` (e.g. to preview the file): a file still
- * pending, uploading or failed has nothing to open yet. Content projected into the row lands next
+ * (status `completed`) becomes a button emitting `openRequest` (e.g. to preview the file): a file still
+ * pending, uploading or failed has nothing to open yet. Outputs are requests: the row removes or
+ * opens nothing itself, the app does. Content projected into the row lands next
  * to the remove button, for extra actions. While the file is uploading it swaps the leading icon
  * for a `ui-spinner` and reveals a slim progress bar.
  *
@@ -33,7 +34,7 @@ export class UiFileUploadItem {
   icon = input<string>('file');
   /** Whether the remove button is shown. */
   removable = input(true, { transform: booleanAttribute });
-  /** Makes the file name a button emitting `open` — only once the file is sent or stored (`completed`). */
+  /** Makes the file name a button emitting `openRequest` — only once the file is sent or stored (`completed`). */
   openable = input(false, { transform: booleanAttribute });
   /** Accessible name of the file name button (`openable`) — `{0}` is the file name. */
   openLabel = input<string>('Ouvrir {0}');
@@ -46,10 +47,10 @@ export class UiFileUploadItem {
   /** Accessible name of the progress bar — `{0}` is the file name. */
   progressLabel = input<string>('Progression du téléversement de {0}');
 
-  /** Emitted when the remove button is activated. */
-  remove = output<UiUploadFile>();
-  /** Emitted when the file name is activated (`openable`, completed file only). */
-  open = output<UiUploadFile>();
+  /** The remove button was activated: the app removes the file (nothing is removed yet). */
+  removeRequest = output<UiUploadFile>();
+  /** The file name was activated (`openable`, completed file only): the app opens the file. */
+  openRequest = output<UiUploadFile>();
 
   /** @ignore Formatted size (e.g. "2.5 MB"). */
   protected readonly sizeLabel = computed(() => formatFileSize(this.file().size));
@@ -105,11 +106,11 @@ export class UiFileUploadItem {
 
   /** @ignore */
   protected onRemove(): void {
-    this.remove.emit(this.file());
+    this.removeRequest.emit(this.file());
   }
 
   /** @ignore */
   protected onOpen(): void {
-    this.open.emit(this.file());
+    this.openRequest.emit(this.file());
   }
 }

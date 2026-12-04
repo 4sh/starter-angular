@@ -32,7 +32,7 @@ export type UiLocalUploadFile = UiUploadFile & { readonly file: File };
 
 /** A file already stored server-side, as the app knows it; `storedUploadFile()` makes it a list row. */
 export interface UiStoredFile {
-  /** Server id, kept as the row id: the list's `open` and `remove` hand it back. */
+  /** Server id, kept as the row id: the list's `openRequest` and `removeRequest` hand it back. */
   readonly id: string;
   /** File name. */
   readonly name: string;

@@ -4,10 +4,11 @@
  * lists the app's files, with an openable name only on completed files and a total that leaves
  * failures out. Files are non-images, so no object URL is needed under jsdom.
  */
-import { Component, signal, viewChild } from '@angular/core';
+import { Component, reflectComponentType, signal, Type, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import { UiFileUpload } from './ui-file-upload';
+import { UiFileUploadItem } from './ui-file-upload-item';
 import { UiFileUploadList } from './ui-file-upload-list';
 import {
   storedUploadFile,
@@ -59,8 +60,8 @@ class UploadHost {
       [openable]="true"
       [showTotal]="true"
       [fileActionsTemplate]="actions"
-      (open)="opened.push($event)"
-      (remove)="removed.push($event)"
+      (openRequest)="opened.push($event)"
+      (removeRequest)="removed.push($event)"
     />
     <ng-template #actions let-file>
       <button type="button" class="see">Voir {{ file.name }}</button>
@@ -268,7 +269,7 @@ describe('UiFileUploadList — the app list (FSHSP-274)', () => {
     expect(total.textContent?.trim()).toBe('2 fichiers · 240 B');
   });
 
-  it('emits remove with the file, and renders the row actions', async () => {
+  it('emits removeRequest with the file, and renders the row actions', async () => {
     const { fixture, host } = await setupList([storedUploadFile(CONTRACT)]);
     expect(query(fixture, '.see').map((el) => el.textContent?.trim())).toEqual([
       'Voir contrat.pdf',
@@ -277,5 +278,31 @@ describe('UiFileUploadList — the app list (FSHSP-274)', () => {
     query<HTMLButtonElement>(fixture, '.ui-file-upload-item-remove')[0].click();
     await flush(fixture);
     expect(host.removed.map((f) => f.id)).toEqual(['srv-1']);
+  });
+});
+
+// --- Requests vs orders (FSHSP-277) --------------------------------------
+//
+// Angular treats an unknown output as a native DOM event: `(remove)` written on the zone
+// instead of `(removed)` compiled silently and was never called. The list and the row
+// therefore share no name with the zone: their outputs are requests (`…Request`).
+describe('UiFileUploadList / UiFileUploadItem — outputs named as requests (FSHSP-277)', () => {
+  const outputs = (type: Type<unknown>): string[] =>
+    reflectComponentType(type)!.outputs.map((o) => o.templateName);
+  const zoneNames = [
+    ...outputs(UiFileUpload),
+    ...Object.getOwnPropertyNames(UiFileUpload.prototype).filter((n) => n !== 'constructor'),
+  ];
+
+  it('gives the list and the row no output named like a zone output or method', () => {
+    for (const type of [UiFileUploadList, UiFileUploadItem]) {
+      expect(outputs(type).filter((name) => zoneNames.includes(name))).toEqual([]);
+    }
+  });
+
+  it('names every list and row output as a request', () => {
+    for (const type of [UiFileUploadList, UiFileUploadItem]) {
+      expect(outputs(type).every((name) => name.endsWith('Request'))).toBe(true);
+    }
   });
 });

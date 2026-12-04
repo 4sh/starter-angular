@@ -13,13 +13,17 @@
             [failedLabel]="failedLabel()"
             [uploadingLabel]="uploadingLabel()"
             [progressLabel]="progressLabel()"
-            (remove)="remove.emit($event)"
-            (open)="open.emit($event)"
+            (removeRequest)="removeRequest.emit($event)"
+            (openRequest)="openRequest.emit($event)"
           >
             @if (fileActionsTemplate(); as actions) {
               <ng-container
                 [ngTemplateOutlet]="actions"
-                [ngTemplateOutletContext]="{ $implicit: f, remove: removeFn, open: openFn }"
+                [ngTemplateOutletContext]="{
+                  $implicit: f,
+                  removeRequest: removeRequestFn,
+                  openRequest: openRequestFn,
+                }"
               />
             }
           </ui-file-upload-item>

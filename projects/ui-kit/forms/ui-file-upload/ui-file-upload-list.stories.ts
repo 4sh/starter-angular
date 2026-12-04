@@ -67,7 +67,7 @@ const meta: Meta<UiFileUploadList> = {
     openable: {
       control: { type: 'boolean' },
       description:
-        'Rend cliquable le nom de chaque fichier envoyé ou enregistré (`completed`) : il émet `open`. Jamais sur un envoi en cours ou en échec.',
+        'Rend cliquable le nom de chaque fichier envoyé ou enregistré (`completed`) : il émet `openRequest`. Jamais sur un envoi en cours ou en échec.',
       table: { type: { summary: 'boolean' }, defaultValue: { summary: 'false' } },
     },
     showTotal: {
@@ -124,12 +124,13 @@ const meta: Meta<UiFileUploadList> = {
         defaultValue: { summary: '"Progression du téléversement de {0}"' },
       },
     },
-    open: {
+    openRequest: {
       control: false,
-      description: 'Un nom de fichier a été activé (`openable`, fichier `completed` uniquement).',
+      description:
+        "Un nom de fichier a été activé (`openable`, fichier `completed` uniquement) : l'application ouvre le fichier.",
       table: { type: { summary: 'UiUploadFile' } },
     },
-    remove: {
+    removeRequest: {
       control: false,
       description:
         "Le bouton de suppression d'une ligne a été activé : l'application retire le fichier.",
@@ -151,7 +152,7 @@ export const Default: Story = {};
 export const Small: Story = { args: { size: 'small' } };
 
 /**
- * L'application décide de ce que font `open` et `remove` : ici, la liste est retirée localement
+ * L'application décide de ce que font `openRequest` et `removeRequest` : ici, la liste est retirée localement
  * et une action « Voir » s'ajoute aux fichiers enregistrés (`fileActionsTemplate`).
  */
 export const WithActions: Story = {
@@ -164,8 +165,8 @@ export const WithActions: Story = {
     template: `
       <ui-file-upload-list [files]="files" [size]="size" [removable]="removable"
         [openable]="openable" [showTotal]="showTotal" [fileActionsTemplate]="actions"
-        (open)="lastOpened = $event.name" (remove)="files = without(files, $event)" />
-      <ng-template #actions let-f let-open="open">
+        (openRequest)="lastOpened = $event.name" (removeRequest)="files = without(files, $event)" />
+      <ng-template #actions let-f let-open="openRequest">
         @if (f.status === 'completed') {
           <button type="button" class="sb-see" (click)="open(f)">Voir</button>
         }

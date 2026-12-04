@@ -175,7 +175,14 @@ export class UiFileUpload {
 
   /** @ignore Files not handed to the app yet: pending, uploading or failed. */
   private readonly queue = signal<UiLocalUploadFile[]>([]);
-  /** The queue, read-only: the files not handed to the app yet (pending, uploading, failed). */
+  /**
+   * The queue, read-only: the files not handed to the app yet (pending, uploading, failed).
+   *
+   * It lives in this instance: removing the zone from the DOM (`@if`) while it holds files drops
+   * them — the row leaves the list, a built-in upload is aborted, a custom upload's `markError`
+   * reaches nobody. Hide the zone from the app's own files only (never from this queue), or with
+   * `[hidden]`, which keeps the instance; with `auto=false`, wait for an empty queue.
+   */
   readonly files = this.queue.asReadonly();
 
   /** @ignore Drop-zone highlight while dragging over. */

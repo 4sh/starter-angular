@@ -8,7 +8,7 @@ import * as ListStories from './ui-file-upload-list.stories';
 
 Liste des fichiers d'une application — pièces enregistrées côté serveur, envois en cours,
 échecs. **Présentationnelle et sans état** : l'application lui passe `files`
-(`UiUploadFile[]`) et décide de ce que font `open` (aperçu, téléchargement) et `remove`
+(`UiUploadFile[]`) et décide de ce que font `openRequest` (aperçu, téléchargement) et `removeRequest`
 (suppression côté serveur, ou `remove()` de
 [ui-file-upload](?path=/docs/components-ui-forms-ui-file-upload--docs) pour un fichier de sa
 file d'attente). Elle empile une ligne
@@ -19,7 +19,7 @@ file d'attente). Elle empile une ligne
 - `showTotal` affiche le nombre de fichiers et leur taille totale, **échecs exclus** — le même
   périmètre que le plafond `maxTotalSize` de la zone.
 - `fileActionsTemplate` ajoute des actions à côté de la corbeille de chaque ligne (contexte :
-  le fichier, `remove`, `open`).
+  le fichier, `removeRequest`, `openRequest`).
 - `storedUploadFile()` transforme une pièce du serveur (`UiStoredFile`) en ligne.
 
 <Canvas of={ListStories.Default} />

@@ -56,7 +56,7 @@ const meta: Meta<UiFileUploadItem> = {
     openable: {
       control: { type: 'boolean' },
       description:
-        "Rend le nom du fichier cliquable : il émet `open`. Seulement sur un fichier envoyé ou enregistré (`completed`), jamais en cours d'envoi ou en échec.",
+        "Rend le nom du fichier cliquable : il émet `openRequest`. Seulement sur un fichier envoyé ou enregistré (`completed`), jamais en cours d'envoi ou en échec.",
       table: { type: { summary: 'boolean' }, defaultValue: { summary: 'false' } },
     },
     openLabel: {
@@ -120,7 +120,7 @@ export const ErrorState: Story = {
 };
 
 /**
- * Nom cliquable (`openable` → `open`) et action projetée à côté de la corbeille.
+ * Nom cliquable (`openable` → `openRequest`) et action projetée à côté de la corbeille.
  * Un fichier déjà enregistré n'a pas de `File` : seul son nom, sa taille et son id comptent.
  */
 export const Openable: Story = {
@@ -132,7 +132,7 @@ export const Openable: Story = {
     },
     template: `
       <ui-file-upload-item [file]="file" [size]="size" [removable]="removable" [openable]="true"
-        (open)="lastOpened = $event.name">
+        (openRequest)="lastOpened = $event.name">
         <button type="button" class="sb-see" (click)="lastOpened = file.name">Voir</button>
       </ui-file-upload-item>
       <p style="margin-top: 8px; color: var(--global-text-muted)">Ouvert : {{ lastOpened || '—' }}</p>

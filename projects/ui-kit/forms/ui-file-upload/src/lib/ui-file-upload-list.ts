@@ -9,7 +9,7 @@ export type UiFileUploadListSize = 'default' | 'small';
 /**
  * ui-file-upload-list — the list of an app's files: stored ones, uploads in progress, failures.
  *
- * Presentational and stateless: the app owns `files` and decides what `open` and `remove` do
+ * Presentational and stateless: the app owns `files` and decides what `openRequest` and `removeRequest` do
  * (preview, server deletion, `ui-file-upload`'s `remove()` for a queued file…). One
  * `ui-file-upload-item` per file; only a sent or stored file (`completed`) has an openable name.
  * The optional total counts the files that take room, failed ones left out — the same scope as
@@ -28,11 +28,11 @@ export class UiFileUploadList {
   size = input<UiFileUploadListSize>('default');
   /** Whether each row shows its remove button. */
   removable = input(true, { transform: booleanAttribute });
-  /** Makes the name of each sent or stored file (`completed`) a button emitting `open`. */
+  /** Makes the name of each sent or stored file (`completed`) a button emitting `openRequest`. */
   openable = input(false, { transform: booleanAttribute });
   /** Show the file count and total size under the list, failed files left out. */
   showTotal = input(false, { transform: booleanAttribute });
-  /** Extra actions on each row, next to its remove button (context: `{ $implicit: UiUploadFile, remove, open }`). */
+  /** Extra actions on each row, next to its remove button (context: `{ $implicit: UiUploadFile, removeRequest, openRequest }`). */
   fileActionsTemplate = input<TemplateRef<unknown>>();
 
   /** Accessible name of the list. */
@@ -50,10 +50,10 @@ export class UiFileUploadList {
   /** Accessible name of a row's progress bar — `{0}` is the file name. */
   progressLabel = input<string>('Progression du téléversement de {0}');
 
-  /** A file name was activated (`openable`, completed file only). */
-  open = output<UiUploadFile>();
-  /** A row's remove button was activated: the app removes the file. */
-  remove = output<UiUploadFile>();
+  /** A file name was activated (`openable`, completed file only): the app opens the file. */
+  openRequest = output<UiUploadFile>();
+  /** A row's remove button was activated: the app removes the file (nothing is removed yet). */
+  removeRequest = output<UiUploadFile>();
 
   /** @ignore File count and total size, failed files left out (they are stored nowhere). */
   protected readonly totalSummary = computed(() => {
@@ -70,6 +70,8 @@ export class UiFileUploadList {
   });
 
   // --- Bound refs for the actions template (stable identities) ---------
-  /** @ignore */ protected readonly removeFn = (f: UiUploadFile): void => this.remove.emit(f);
-  /** @ignore */ protected readonly openFn = (f: UiUploadFile): void => this.open.emit(f);
+  /** @ignore */ protected readonly removeRequestFn = (f: UiUploadFile): void =>
+    this.removeRequest.emit(f);
+  /** @ignore */ protected readonly openRequestFn = (f: UiUploadFile): void =>
+    this.openRequest.emit(f);
 }

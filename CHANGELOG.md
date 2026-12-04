@@ -18,6 +18,20 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ### Changed
 
+- ⚠️ **`ui-file-upload-list` et `ui-file-upload-item` : les sorties deviennent des demandes**
+  (FSHSP-277). `remove` et `open` portaient presque les noms de la méthode `remove()` et de la
+  sortie `removed` de la zone, et une confusion compilait sans erreur : Angular prend une
+  sortie inconnue pour un événement DOM, si bien qu'un `(remove)` posé sur `<ui-file-upload>`
+  n'était jamais appelé. **Migration** :
+  - `(remove)` → `(removeRequest)` et `(open)` → `(openRequest)`, sur la liste comme sur la
+    ligne ;
+  - dans le contexte de `fileActionsTemplate`, `remove` → `removeRequest` et `open` →
+    `openRequest` (`let-open="open"` → `let-open="openRequest"`).
+
+  La zone ne change pas : `remove()` est un ordre, `removed` un constat. Sa doc précise aussi
+  quand la masquer sans perdre sa file (`[hidden]` plutôt que `@if`, d'après les seules pièces
+  de l'application).
+
 - **Surcouches plein écran rendues à la fin du `<body>`, au-dessus de toute la page**
   (FSHSP-272) : `ui-modal`, `ui-drawer`, `ui-bottom-sheet` et l'aperçu de `ui-image`. Rendues
   là où elles étaient déclarées, elles restaient prises dans le contexte d'empilement de leur

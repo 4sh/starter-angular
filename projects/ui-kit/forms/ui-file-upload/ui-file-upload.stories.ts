@@ -311,7 +311,7 @@ export const Auto: Story = {
           (uploaded)="done = merge(done, $event.files)"
         />
         <ui-file-upload-list [files]="merge(done, up.files())" [size]="size"
-          (remove)="done = without(done, $event); up.remove($event)" />
+          (removeRequest)="done = without(done, $event); up.remove($event)" />
       </div>
     `,
   }),
@@ -340,7 +340,7 @@ export const Advanced: Story = {
           (uploaded)="done = merge(done, $event.files)"
         />
         <ui-file-upload-list [files]="merge(done, up.files())" [size]="size"
-          (remove)="done = without(done, $event); up.remove($event)" />
+          (removeRequest)="done = without(done, $event); up.remove($event)" />
       </div>
     `,
   }),
@@ -355,7 +355,7 @@ const STORED_FILES: UiStoredFile[] = [
 /**
  * Fichiers enregistrés — l'application tient la liste des pièces (`storedUploadFile()` en fait
  * des lignes) et y ajoute chaque envoi réussi (`uploaded`). La liste rend le nom des pièces
- * cliquable (`openable` → `open`, pas sur un envoi en cours ou en échec), ajoute une action
+ * cliquable (`openable` → `openRequest`, pas sur un envoi en cours ou en échec), ajoute une action
  * « Voir » (`fileActionsTemplate`) et affiche le total (`showTotal`, échecs exclus). La zone
  * reçoit la taille déjà occupée (`currentTotalSize`) pour plafonner l'ensemble (`maxTotalSize`).
  */
@@ -386,10 +386,10 @@ export const StoredFiles: Story = {
           [showTotal]="true"
           [fileActionsTemplate]="actions"
           ariaLabel="Pièces du dossier"
-          (open)="lastOpened = $event.name"
-          (remove)="saved = without(saved, $event); up.remove($event)"
+          (openRequest)="lastOpened = $event.name"
+          (removeRequest)="saved = without(saved, $event); up.remove($event)"
         />
-        <ng-template #actions let-f let-open="open">
+        <ng-template #actions let-f let-open="openRequest">
           @if (f.status === 'completed') {
             <button type="button" class="sb-see" (click)="open(f)">Voir</button>
           }
@@ -411,7 +411,9 @@ export const StoredFiles: Story = {
  * Fichier unique — l'application masque la zone tant qu'une pièce est présente. Le
  * remplacement est explicite (« Remplacer ») et l'ancienne pièce reste en place jusqu'à la
  * réussite du nouvel envoi (`uploaded`, où l'application supprime l'ancienne côté serveur) :
- * un échec ne laisse pas le formulaire sans pièce.
+ * un échec ne laisse pas le formulaire sans pièce. La zone est masquée d'après la seule pièce
+ * de l'application (`piece`), jamais d'après sa file (`up.files()`), et en `[hidden]` : un
+ * `@if` la détruirait avec l'envoi en cours.
  */
 export const SingleFile: Story = {
   render: (args) => ({
@@ -425,7 +427,7 @@ export const SingleFile: Story = {
     template: `
       <div style="width: 460px; max-width: 90vw; display: flex; flex-direction: column; gap: 12px">
         <ui-file-upload-list [files]="merge(piece, up.files())"
-          (remove)="piece = without(piece, $event); up.remove($event)">
+          (removeRequest)="piece = without(piece, $event); up.remove($event)">
         </ui-file-upload-list>
         @if (piece.length && !replacing) {
           <div>
@@ -478,7 +480,7 @@ export const CustomUpload: Story = {
           (uploaded)="done = merge(done, $event.files)"
         />
         <ui-file-upload-list [files]="merge(done, up.files())"
-          (remove)="done = without(done, $event); up.remove($event)" />
+          (removeRequest)="done = without(done, $event); up.remove($event)" />
       </div>
     `,
   }),
