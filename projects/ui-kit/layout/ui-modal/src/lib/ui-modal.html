@@ -1,4 +1,4 @@
-<!-- The overlay (scrim + frame) is portalled to the end of <body> (see the class), so no
+<!-- The overlay (scrim + frame) is rendered at the end of <body> (`renderInBody`), so no
      ancestor's stacking context can cap it. It renders in place only when `contained`, or
      on the server, where there is no body to portal into. -->
 <ng-template #overlay>

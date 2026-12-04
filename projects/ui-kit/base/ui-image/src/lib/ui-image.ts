@@ -16,6 +16,7 @@ import {
   Provider,
   signal,
   TemplateRef,
+  viewChild,
 } from '@angular/core';
 import { isPlatformBrowser, NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
 import { httpResource } from '@angular/common/http';
@@ -25,6 +26,7 @@ import { BrandService } from '@4sh/ui-kit/theming';
 import { UiIcon } from '@4sh/ui-kit/base/ui-icon';
 import { UiSpinner } from '@4sh/ui-kit/informative/ui-spinner';
 import { UiMotion } from '@4sh/ui-kit/motion';
+import { renderInBody } from '@4sh/ui-kit/overlay';
 import { sanitizeInlineSvg } from './ui-image-svg';
 import { UiImagePreview } from './ui-image-preview';
 
@@ -102,6 +104,10 @@ export class UiImage {
   private readonly themeService = inject(ThemeService);
   private readonly brandService = inject(BrandService);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  /** @ignore Full-screen preview markup: rendered at the end of `<body>`, or in place on the server. */
+  private readonly previewTpl = viewChild<TemplateRef<unknown>>('preview');
+  /** @ignore The server has no `<body>` to portal into. */
+  protected readonly renderPreviewInPlace = !this.isBrowser;
 
   /** Local asset key in `assets-map.json` (theme/brand-aware resolution). */
   name = input<string>();
@@ -285,6 +291,9 @@ export class UiImage {
   );
 
   constructor() {
+    // Out of any ancestor's stacking context (see `renderInBody`).
+    renderInBody(this.previewTpl);
+
     // Side effect only: populate the module-level SVG cache once a fetch
     // resolves. Scrubbed on the way in — the cache is read straight into the
     // bypass, so it must never hold a raw response.

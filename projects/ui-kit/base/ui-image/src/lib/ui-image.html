@@ -87,20 +87,28 @@
   <ng-container [ngTemplateOutlet]="media" />
 }
 
-@if (previewVisible()) {
-  <ui-image-preview
-    [src]="displayedSrc()!"
-    [alt]="alt() || ''"
-    [ariaLabel]="previewDialogAriaLabel()"
-    [zoomStep]="zoomStep()"
-    [minZoom]="minZoom()"
-    [maxZoom]="maxZoom()"
-    [downloadable]="downloadable()"
-    [downloadName]="downloadName()"
-    (closed)="previewVisible.set(false)"
-    [uiMotion]="'fade'"
-    #previewMotion="uiMotion"
-    [animate.enter]="previewMotion.enter()"
-    [animate.leave]="previewMotion.leave()"
-  />
+<!-- The preview is rendered at the end of <body> (`renderInBody`), so no ancestor's
+     stacking context can cap it. It renders in place only on the server. -->
+<ng-template #preview>
+  @if (previewVisible()) {
+    <ui-image-preview
+      [src]="displayedSrc()!"
+      [alt]="alt() || ''"
+      [ariaLabel]="previewDialogAriaLabel()"
+      [zoomStep]="zoomStep()"
+      [minZoom]="minZoom()"
+      [maxZoom]="maxZoom()"
+      [downloadable]="downloadable()"
+      [downloadName]="downloadName()"
+      (closed)="previewVisible.set(false)"
+      [uiMotion]="'fade'"
+      #previewMotion="uiMotion"
+      [animate.enter]="previewMotion.enter()"
+      [animate.leave]="previewMotion.leave()"
+    />
+  }
+</ng-template>
+
+@if (renderPreviewInPlace) {
+  <ng-container [ngTemplateOutlet]="preview" />
 }

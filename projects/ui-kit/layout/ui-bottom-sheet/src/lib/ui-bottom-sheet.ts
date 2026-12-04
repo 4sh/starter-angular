@@ -17,13 +17,14 @@ import {
   output,
   PLATFORM_ID,
   signal,
+  TemplateRef,
   untracked,
   viewChild,
 } from '@angular/core';
-import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { DOCUMENT, isPlatformBrowser, NgTemplateOutlet } from '@angular/common';
 import { A11yModule } from '@angular/cdk/a11y';
 import { UiIcon } from '@4sh/ui-kit/base/ui-icon';
-import { lockBodyScroll, unlockBodyScroll } from '@4sh/ui-kit/overlay';
+import { lockBodyScroll, renderInBody, unlockBodyScroll } from '@4sh/ui-kit/overlay';
 
 /** Named opening detents. */
 export type BottomSheetHeightPreset = 'auto' | 'half' | 'full';
@@ -93,7 +94,7 @@ export class UiBottomSheetFooter {}
  */
 @Component({
   selector: 'ui-bottom-sheet',
-  imports: [A11yModule, UiIcon],
+  imports: [NgTemplateOutlet, A11yModule, UiIcon],
   templateUrl: './ui-bottom-sheet.html',
   styleUrl: './ui-bottom-sheet.scss',
 })
@@ -189,6 +190,10 @@ export class UiBottomSheet {
   private readonly panelRef = viewChild<ElementRef<HTMLElement>>('panel');
 
   /** @ignore */
+  /** @ignore Overlay markup (scrim + sheet): rendered at the end of `<body>`, or in place. */
+  private readonly overlayTpl = viewChild<TemplateRef<unknown>>('overlay');
+
+  /** @ignore */
   private readonly document = inject(DOCUMENT);
   /** @ignore */
   private readonly injector = inject(Injector);
@@ -233,6 +238,10 @@ export class UiBottomSheet {
   private dragStartY = 0;
   /** @ignore Panel height when the drag started (px), for the upward clamp. */
   private dragStartHeight = 0;
+
+  /** @ignore Render where declared: `contained` scopes the sheet to an ancestor on purpose,
+   *  and the server has no `<body>` to portal into. */
+  protected readonly renderInPlace = computed(() => this.contained() || !this.isBrowser);
 
   /** @ignore Effective stacking level. */
   protected readonly zIndex = computed(() => {
@@ -303,6 +312,9 @@ export class UiBottomSheet {
   );
 
   constructor() {
+    // Out of any ancestor's stacking context (see `renderInBody`).
+    renderInBody(this.overlayTpl, this.renderInPlace);
+
     let wasVisible = false;
 
     effect(() => {

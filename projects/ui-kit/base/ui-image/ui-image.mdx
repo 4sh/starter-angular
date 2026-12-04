@@ -247,6 +247,10 @@ plus que le binaire et n'étant jamais mise en cache séparément du document.
 agrandie s'ouvre sur un masque plein écran. Sans `preview`, l'image reste un élément
 d'affichage, sans cible de tabulation ni curseur cliquable.
 
+La vue agrandie est rendue **à la fin du `<body>`** : déclarée dans un conteneur à
+`z-index`, l'image ouvre quand même un aperçu au-dessus de toute la page. Une variable
+`--ui-image-preview-*` posée sur un conteneur ne l'atteint donc plus : déclarez-la sur `:root`.
+
 La barre d'outils propose zoom avant, zoom arrière, rotation dans les deux sens, retour à
 l'état initial, et — sur `downloadable` — le téléchargement. L'image se déplace au
 glisser dès qu'elle est zoomée.

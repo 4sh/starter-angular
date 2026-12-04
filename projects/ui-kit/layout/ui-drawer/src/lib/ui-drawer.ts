@@ -21,7 +21,7 @@ import { DOCUMENT, isPlatformBrowser, NgTemplateOutlet } from '@angular/common';
 import { A11yModule } from '@angular/cdk/a11y';
 import { UiMotion, UiMotionPreset } from '@4sh/ui-kit/motion';
 import { UiIcon } from '@4sh/ui-kit/base/ui-icon';
-import { lockBodyScroll, unlockBodyScroll } from '@4sh/ui-kit/overlay';
+import { lockBodyScroll, renderInBody, unlockBodyScroll } from '@4sh/ui-kit/overlay';
 
 /** Edge the drawer is anchored to (and slides in from). */
 export type DrawerPosition = 'left' | 'right' | 'top' | 'bottom';
@@ -152,6 +152,10 @@ export class UiDrawer {
   private appliedMaskClasses: string[] = [];
 
   /** @ignore */
+  /** @ignore Overlay markup (scrim + panel): rendered at the end of `<body>`, or in place. */
+  private readonly overlayTpl = viewChild<TemplateRef<unknown>>('overlay');
+
+  /** @ignore */
   private readonly document = inject(DOCUMENT);
   /** @ignore */
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
@@ -165,6 +169,10 @@ export class UiDrawer {
 
   /** @ignore This instance currently holds a body scroll lock. */
   private locked = false;
+
+  /** @ignore Render where declared: `contained` scopes the drawer to an ancestor on purpose,
+   *  and the server has no `<body>` to portal into. */
+  protected readonly renderInPlace = computed(() => this.contained() || !this.isBrowser);
 
   /** @ignore Effective stacking level. */
   protected readonly zIndex = computed(() => {
@@ -211,6 +219,9 @@ export class UiDrawer {
   );
 
   constructor() {
+    // Out of any ancestor's stacking context (see `renderInBody`).
+    renderInBody(this.overlayTpl, this.renderInPlace);
+
     const destroyRef = inject(DestroyRef);
     let wasVisible = false;
 

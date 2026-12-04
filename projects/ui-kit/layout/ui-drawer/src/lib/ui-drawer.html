@@ -1,95 +1,104 @@
-@if (visible()) {
-  <!-- Scrim + positioner are SIBLINGS (both direct @if children) so each animates its own
-       leave independently — a nested animated element would deadlock the removal.
-       The positioner carries the directional slide; the panel inside owns sizing/surface. -->
-  @if (modal()) {
+<!-- The overlay (scrim + panel) is rendered at the end of <body> (`renderInBody`), so no
+     ancestor's stacking context can cap it. It renders in place only when `contained`, or
+     on the server, where there is no body to portal into. -->
+<ng-template #overlay>
+  @if (visible()) {
+    <!-- Scrim + positioner are SIBLINGS (both direct @if children) so each animates its own
+         leave independently — a nested animated element would deadlock the removal.
+         The positioner carries the directional slide; the panel inside owns sizing/surface. -->
+    @if (modal()) {
+      <div
+        #scrim
+        class="ui-drawer-scrim"
+        [class._contained]="contained()"
+        [style.z-index]="zIndex()"
+        [uiMotion]="'fade'"
+        [motionDisabled]="motionDisabled()"
+        #scrimMotion="uiMotion"
+        [animate.enter]="scrimMotion.enter()"
+        [animate.leave]="scrimMotion.leave()"
+        (pointerdown)="onMaskPointerdown($event)"
+      ></div>
+    }
+
+    <!-- Dialog: Escape/Tab handled on the container, focus lives in the
+         content (CDK focus-trap). -->
+    <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -->
     <div
-      #scrim
-      class="ui-drawer-scrim"
+      class="ui-drawer-positioner"
+      [class._left]="position() === 'left'"
+      [class._right]="position() === 'right'"
+      [class._top]="position() === 'top'"
+      [class._bottom]="position() === 'bottom'"
+      [class._full-screen]="fullScreen()"
       [class._contained]="contained()"
       [style.z-index]="zIndex()"
-      [uiMotion]="'fade'"
+      [uiMotion]="motionPreset()"
+      [motionDistance]="motionDistance()"
       [motionDisabled]="motionDisabled()"
-      #scrimMotion="uiMotion"
-      [animate.enter]="scrimMotion.enter()"
-      [animate.leave]="scrimMotion.leave()"
-      (pointerdown)="onMaskPointerdown($event)"
-    ></div>
-  }
-
-  <!-- Dialog: Escape/Tab handled on the container, focus lives in the
-       content (CDK focus-trap). -->
-  <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -->
-  <div
-    class="ui-drawer-positioner"
-    [class._left]="position() === 'left'"
-    [class._right]="position() === 'right'"
-    [class._top]="position() === 'top'"
-    [class._bottom]="position() === 'bottom'"
-    [class._full-screen]="fullScreen()"
-    [class._contained]="contained()"
-    [style.z-index]="zIndex()"
-    [uiMotion]="motionPreset()"
-    [motionDistance]="motionDistance()"
-    [motionDisabled]="motionDisabled()"
-    #posMotion="uiMotion"
-    [animate.enter]="posMotion.enter()"
-    [animate.leave]="posMotion.leave()"
-    (keydown)="onKeydown($event)"
-  >
-    <div
-      #panel
-      [class]="'ui-drawer' + (styleClass() ? ' ' + styleClass() : '')"
-      [attr.role]="role()"
-      [attr.aria-modal]="modal() ? 'true' : null"
-      [attr.aria-label]="resolvedAriaLabel()"
-      [attr.aria-labelledby]="labelledBy()"
-      tabindex="-1"
-      [style]="drawerStyle()"
-      [cdkTrapFocus]="focusTrap()"
-      [cdkTrapFocusAutoCapture]="focusOnShow()"
+      #posMotion="uiMotion"
+      [animate.enter]="posMotion.enter()"
+      [animate.leave]="posMotion.leave()"
+      (keydown)="onKeydown($event)"
     >
-      @if (headlessTemplate(); as tpl) {
-        <ng-container [ngTemplateOutlet]="tpl" />
-      } @else {
-        @if (showHeader()) {
-          <div class="ui-drawer-header">
-            <div [attr.id]="titleId" class="ui-drawer-title">
-              @if (headerTemplate(); as tpl) {
-                <ng-container [ngTemplateOutlet]="tpl" />
-              } @else {
-                {{ header() }}
-              }
-            </div>
-
-            @if (closable()) {
-              <button
-                type="button"
-                class="ui-drawer-action"
-                [attr.aria-label]="closeAriaLabel()"
-                (click)="close()"
-              >
-                @if (closeIconTemplate(); as tpl) {
+      <div
+        #panel
+        [class]="'ui-drawer' + (styleClass() ? ' ' + styleClass() : '')"
+        [attr.role]="role()"
+        [attr.aria-modal]="modal() ? 'true' : null"
+        [attr.aria-label]="resolvedAriaLabel()"
+        [attr.aria-labelledby]="labelledBy()"
+        tabindex="-1"
+        [style]="drawerStyle()"
+        [cdkTrapFocus]="focusTrap()"
+        [cdkTrapFocusAutoCapture]="focusOnShow()"
+      >
+        @if (headlessTemplate(); as tpl) {
+          <ng-container [ngTemplateOutlet]="tpl" />
+        } @else {
+          @if (showHeader()) {
+            <div class="ui-drawer-header">
+              <div [attr.id]="titleId" class="ui-drawer-title">
+                @if (headerTemplate(); as tpl) {
                   <ng-container [ngTemplateOutlet]="tpl" />
                 } @else {
-                  <ui-icon [name]="closeIcon()" size="sm" />
+                  {{ header() }}
                 }
-              </button>
-            }
-          </div>
-        }
+              </div>
 
-        <!-- Body: long content scrolls inside this region. -->
-        <div class="ui-drawer-content">
-          <ng-content />
-        </div>
+              @if (closable()) {
+                <button
+                  type="button"
+                  class="ui-drawer-action"
+                  [attr.aria-label]="closeAriaLabel()"
+                  (click)="close()"
+                >
+                  @if (closeIconTemplate(); as tpl) {
+                    <ng-container [ngTemplateOutlet]="tpl" />
+                  } @else {
+                    <ui-icon [name]="closeIcon()" size="sm" />
+                  }
+                </button>
+              }
+            </div>
+          }
 
-        @if (footerTemplate(); as tpl) {
-          <div class="ui-drawer-footer">
-            <ng-container [ngTemplateOutlet]="tpl" />
+          <!-- Body: long content scrolls inside this region. -->
+          <div class="ui-drawer-content">
+            <ng-content />
           </div>
+
+          @if (footerTemplate(); as tpl) {
+            <div class="ui-drawer-footer">
+              <ng-container [ngTemplateOutlet]="tpl" />
+            </div>
+          }
         }
-      }
+      </div>
     </div>
-  </div>
+  }
+</ng-template>
+
+@if (renderInPlace()) {
+  <ng-container [ngTemplateOutlet]="overlay" />
 }
