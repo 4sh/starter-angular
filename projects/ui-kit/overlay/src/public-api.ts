@@ -8,3 +8,4 @@
 
 export * from './lib/body-scroll-lock';
 export * from './lib/close-on-navigation';
+export * from './lib/render-in-body';

@@ -16,6 +16,25 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ## [Unreleased]
 
+### Changed
+
+- **Surcouches plein écran rendues à la fin du `<body>`, au-dessus de toute la page**
+  (FSHSP-272) : `ui-modal`, `ui-drawer`, `ui-bottom-sheet` et l'aperçu de `ui-image`. Rendues
+  là où elles étaient déclarées, elles restaient prises dans le contexte d'empilement de leur
+  parent : une modale ouverte depuis un en-tête collant à `z-index: 2` passait sous les
+  éléments suivants de même `z-index`. Leurs nœuds sont maintenant déplacés à la fin du
+  `<body>` ; le contenu projeté, les liaisons et l'injection restent ceux de l'hôte. Seules les
+  surcouches `contained` restent rendues sur place. À vérifier côté projet : une règle CSS qui
+  les ciblait par un ancêtre (`.ma-page .ui-modal`) ou une variable `--ui-modal-*`,
+  `--ui-drawer-*`, `--ui-bottom-sheet-*` ou `--ui-image-preview-*` posée sur un conteneur ne
+  les atteint plus — la déclarer sur `:root` ou passer par `styleClass` / `dialogStyle`.
+
+### Added
+
+- **`@4sh/ui-kit/overlay` : `renderInBody()`** (FSHSP-272). Rend le template d'une surcouche à
+  la fin du `<body>` tout en le gardant lié au composant qui l'appelle ; `inPlace()` le rend
+  sur place (`contained`, rendu serveur).
+
 ## [0.18.0] - 2026-12-01
 
 ### Added

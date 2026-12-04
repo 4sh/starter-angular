@@ -165,11 +165,23 @@ laisser aussi le défilement de fond.
 
 <Canvas of={BottomSheetStories.NoBackdrop} />
 
+## Au premier plan
+
+La bottom sheet est rendue **à la fin du `<body>`**, pas là où elle est déclarée : aucun ancêtre
+ne peut la plafonner, même un en-tête collant à `z-index: 2`. Le contenu projeté, les
+liaisons et l'injection de dépendances restent ceux du composant hôte ; seuls ses nœuds DOM
+sont déplacés, comme pour [`ui-modal`](?path=/docs/components-ui-layout-ui-modal--docs).
+
+Conséquence : une règle CSS qui la cible par un ancêtre, ou une variable
+`--ui-bottom-sheet-*` posée sur un conteneur, ne l'atteint plus. Déclarez ces réglages sur `:root`, ou
+passez-les par `styleClass`.
+
 ## Embarqué (`contained`)
 
 `contained` scope le panneau à l'ancêtre positionné le plus proche (`position: absolute` au
 lieu de `fixed`) et **n'affecte pas** le scroll du body ; les paliers deviennent des fractions
-de ce conteneur. Le parent doit être positionné (`position: relative`).
+de ce conteneur. Le parent doit être positionné (`position: relative`). C'est le seul cas où la
+bottom sheet est rendue sur place.
 
 <Canvas of={BottomSheetStories.Contained} />
 

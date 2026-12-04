@@ -79,7 +79,8 @@ async function setup<T>(hostType: Type<T>) {
   await new Promise((resolve) => setTimeout(resolve, 0));
   fixture.detectChanges();
   await fixture.whenStable();
-  const dialog = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement;
+  // Portalled to the end of <body>, not under the host.
+  const dialog = document.querySelector('[role="dialog"]') as HTMLElement;
   return { fixture, host: fixture.componentInstance, dialog };
 }
 
@@ -108,6 +109,71 @@ describe('UiModal — focus trap', () => {
     await fixture.whenStable();
 
     expect(document.activeElement).toBe(first);
+  });
+});
+
+// --- Stacking: portalled out of the parent's stacking context -----------
+//
+// Declared inside a parent that creates a stacking context (`z-index: 2`), the
+// fixed scrim and frame used to be capped at that level, so a later sibling
+// with the same z-index painted over the dialog. They now render at the end of
+// <body>; only `contained` keeps them in place, on purpose.
+@Component({
+  imports: [UiModal],
+  template: `
+    @if (mounted()) {
+      <header class="sticky-header" style="position: sticky; z-index: 2">
+        <ui-modal [(visible)]="open" [contained]="contained()" header="Titre">
+          <button type="button">Contenu</button>
+        </ui-modal>
+      </header>
+    }
+  `,
+})
+class StackedHost {
+  readonly mounted = signal(true);
+  readonly open = signal(true);
+  readonly contained = signal(false);
+}
+
+describe('UiModal — rendered above the page', () => {
+  it('renders the scrim and frame at the end of <body>, outside the declaring parent', async () => {
+    const { fixture } = await setup(StackedHost);
+    const header = fixture.nativeElement.querySelector('.sticky-header') as HTMLElement;
+    const frame = document.querySelector('.ui-modal-frame') as HTMLElement;
+    const scrim = document.querySelector('.ui-modal-scrim') as HTMLElement;
+
+    expect(frame.parentElement).toBe(document.body);
+    expect(scrim.parentElement).toBe(document.body);
+    expect(header.contains(frame)).toBe(false);
+    // Projected content and bindings still come from the host.
+    expect(frame.querySelector('.ui-modal-title')?.textContent?.trim()).toBe('Titre');
+  });
+
+  it('keeps a contained dialog inside its parent', async () => {
+    const { fixture, host } = await setup(StackedHost);
+    host.contained.set(true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const header = fixture.nativeElement.querySelector('.sticky-header') as HTMLElement;
+    const frames = document.querySelectorAll('.ui-modal-frame');
+    expect(frames.length).toBe(1);
+    expect(header.contains(frames[0])).toBe(true);
+  });
+
+  it('removes the portalled nodes from <body> when the host is destroyed', async () => {
+    const { fixture, host } = await setup(StackedHost);
+    expect(document.querySelector('.ui-modal-frame')).not.toBeNull();
+
+    host.mounted.set(false);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    // Leave animations remove the nodes once they finish.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(document.querySelector('.ui-modal-frame')).toBeNull();
+    expect(document.querySelector('.ui-modal-scrim')).toBeNull();
   });
 });
 

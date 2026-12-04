@@ -22,7 +22,7 @@ import { DOCUMENT, isPlatformBrowser, NgTemplateOutlet } from '@angular/common';
 import { A11yModule } from '@angular/cdk/a11y';
 import { UiMotion, UiMotionPreset } from '@4sh/ui-kit/motion';
 import { UiIcon } from '@4sh/ui-kit/base/ui-icon';
-import { lockBodyScroll, unlockBodyScroll } from '@4sh/ui-kit/overlay';
+import { lockBodyScroll, renderInBody, unlockBodyScroll } from '@4sh/ui-kit/overlay';
 
 /** Where the dialog is anchored inside the viewport mask. */
 export type ModalPosition =
@@ -194,6 +194,9 @@ export class UiModal {
   /** @ignore Classes currently applied to the scrim by `maskStyleClass`. */
   private appliedMaskClasses: string[] = [];
 
+  /** @ignore Overlay markup (scrim + frame): rendered at the end of `<body>`, or in place. */
+  private readonly overlayTpl = viewChild<TemplateRef<unknown>>('overlay');
+
   /** @ignore */
   private readonly document = inject(DOCUMENT);
   /** @ignore */
@@ -218,6 +221,10 @@ export class UiModal {
   private locked = false;
   /** @ignore Runtime `<style>` element backing `breakpoints`. */
   private styleEl: HTMLStyleElement | null = null;
+
+  /** @ignore Render where declared: `contained` scopes the dialog to an ancestor on purpose,
+   *  and the server has no `<body>` to portal into. */
+  protected readonly renderInPlace = computed(() => this.contained() || !this.isBrowser);
 
   /** @ignore Effective stacking level. */
   protected readonly zIndex = computed(() => {
@@ -318,6 +325,9 @@ export class UiModal {
         }
       });
     });
+
+    // Out of any ancestor's stacking context (see `renderInBody`).
+    renderInBody(this.overlayTpl, this.renderInPlace);
 
     // Watch the body region: it only earns a tab stop once it actually overflows and holds no
     // focusable element of its own. Measured rather than derived: the content is projected, so

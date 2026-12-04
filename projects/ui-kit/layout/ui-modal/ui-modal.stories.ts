@@ -519,6 +519,39 @@ export const Responsive: Story = {
 // --- Contained (embarqué + déjà ouvert) -------------------------------
 // Dialogue scopé à un conteneur positionné (`contained`) et ouvert d'emblée :
 // pas de blocage du scroll, pas de capture de focus — pensé pour l'aperçu.
+// Déclarée dans un en-tête collant à `z-index: 2`, suivie de blocs au même `z-index` : rendue
+// sur place, la modale passait sous ces blocs. Rendue à la fin du <body>, elle les recouvre.
+export const AboveThePage: Story = {
+  name: 'Au premier plan',
+  render: (args) => ({
+    props: { ...args, visible: false },
+    template: `
+      <div style="width: 420px; height: 320px; overflow: auto; border: 1px solid var(--global-border-subtle);">
+        <header style="position: sticky; top: 0; z-index: 2; display: flex; justify-content: flex-end; padding: var(--units-sm); background: var(--global-background-default); border-bottom: 1px solid var(--global-border-subtle);">
+          <ui-button label="Quitter" level="low" size="small" (buttonClick)="visible = true" />
+          <ui-modal
+            [(visible)]="visible"
+            header="Quitter le parcours ?"
+            [dismissableMask]="true"
+            [dialogStyle]="{ width: '24rem' }"
+          >
+            <p style="margin: 0;">Vos réponses ne seront pas enregistrées.</p>
+            <ng-template #footer>
+              <ui-button label="Rester" level="low" (buttonClick)="visible = false" />
+              <ui-button label="Quitter" level="high" (buttonClick)="visible = false" />
+            </ng-template>
+          </ui-modal>
+        </header>
+        @for (n of [1, 2, 3, 4, 5]; track n) {
+          <div style="position: relative; z-index: 2; margin: var(--units-sm); padding: var(--units-md); background: var(--global-background-muted);">
+            Bloc de réponse {{ n }} (z-index: 2)
+          </div>
+        }
+      </div>
+    `,
+  }),
+};
+
 export const Contained: Story = {
   parameters: { layout: 'centered' },
   render: (args) => ({

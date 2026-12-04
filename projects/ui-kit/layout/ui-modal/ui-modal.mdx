@@ -95,12 +95,23 @@ manière d'un coin de `textarea`). Les tailles minimales sont bornées par `minW
 
 <Canvas of={ModalStories.Resizable} />
 
+## Au premier plan
+
+La modale est rendue **à la fin du `<body>`**, pas là où elle est déclarée : aucun ancêtre ne
+peut la plafonner. Déclarée dans un en-tête collant à `z-index: 2`, elle passe quand même
+au-dessus de toute la page. Le contenu projeté, les liaisons et l'injection de dépendances
+restent ceux du composant hôte ; seuls ses nœuds DOM sont déplacés.
+
+Conséquence : une règle CSS qui la cible par un ancêtre (`.ma-page .ui-modal`), ou une
+variable `--ui-modal-*` posée sur un conteneur, ne l'atteint plus. Déclarez ces réglages sur
+`:root`, ou passez-les par `styleClass` / `dialogStyle`.
+
 ## Embarqué (`contained`)
 
 `contained` scope le dialogue à l'ancêtre positionné le plus proche (`position: absolute`
 au lieu de `fixed`) et **n'affecte pas** le scroll du body : idéal pour intégrer une modale
 dans un conteneur borné (panneau, aperçu). Le conteneur parent doit être positionné
-(`position: relative`).
+(`position: relative`). C'est le seul cas où la modale est rendue sur place.
 
 <Canvas of={ModalStories.Contained} />
 
