@@ -45,6 +45,12 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ### Added
 
+- **`ui-file-upload` : statut `checking`, « Vérification du fichier… »** (FSHSP-281). Un
+  fichier que l'application contrôle avant de l'envoyer (format, antivirus…) n'affiche plus un
+  « 0 % » figé : sa ligne montre `checkingLabel` et une barre indéterminée (instance de
+  `ui-progress-bar`). En envoi personnalisé, `markChecking(file)` rejoint les callbacks de
+  `uploadHandler` ; le premier `setProgress()` passe le fichier en envoi. `checkingLabel` se
+  règle sur la ligne et sur la liste.
 - **`ui-file-upload-list` et `ui-file-upload-item` : `showProgress`** (FSHSP-278). À faux, un
   envoi en cours garde son spinner, son nom et sa taille, sans « N % » ni barre de
   progression. Pour les applications qui ne connaissent pas la progression : `HttpClient` sur

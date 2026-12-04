@@ -1,5 +1,6 @@
 import { booleanAttribute, Component, computed, input, output } from '@angular/core';
 import { UiIcon, UiIconSize } from '@4sh/ui-kit/base/ui-icon';
+import { UiProgressBar } from '@4sh/ui-kit/informative/ui-progress-bar';
 import { UiSpinner } from '@4sh/ui-kit/informative/ui-spinner';
 import { formatFileSize, UiUploadFile } from './ui-file-upload.model';
 import { formatLabel } from '@4sh/ui-kit/forms';
@@ -15,13 +16,14 @@ export type UiFileUploadItemSize = 'default' | 'small';
  * pending, uploading or failed has nothing to open yet. Outputs are requests: the row removes or
  * opens nothing itself, the app does. Content projected into the row lands next
  * to the remove button, for extra actions. While the file is uploading it swaps the leading icon
- * for a `ui-spinner` and reveals a slim progress bar (`showProgress`).
+ * for a `ui-spinner` and reveals a slim progress bar (`showProgress`). While the app checks it
+ * (`checking`), the row shows `checkingLabel` and an indeterminate bar instead of « 0 % ».
  *
  * Mirrors the Figma file-row component.
  */
 @Component({
   selector: 'ui-file-upload-item',
-  imports: [UiIcon, UiSpinner],
+  imports: [UiIcon, UiProgressBar, UiSpinner],
   templateUrl: './ui-file-upload-item.html',
   styleUrl: './ui-file-upload-item.scss',
 })
@@ -50,6 +52,8 @@ export class UiFileUploadItem {
   failedLabel = input<string>('Échec');
   /** Accessible name of the upload spinner — `{0}` is the file name. */
   uploadingLabel = input<string>('Téléversement de {0}');
+  /** Status shown while the app checks the file (`checking`); the file name is appended to its accessible names. */
+  checkingLabel = input<string>('Vérification du fichier…');
   /** Accessible name of the progress bar — `{0}` is the file name. */
   progressLabel = input<string>('Progression du téléversement de {0}');
 
@@ -84,6 +88,14 @@ export class UiFileUploadItem {
   /** @ignore Uploading in progress → show the spinner + progress bar. */
   protected readonly isUploading = computed(() => this.file().status === 'uploading');
 
+  /** @ignore Checked by the app before its upload → spinner + indeterminate bar. */
+  protected readonly isChecking = computed(() => this.file().status === 'checking');
+
+  /** @ignore Accessible name of the spinner and the bar while checking (file name appended). */
+  protected readonly checkingAriaLabel = computed(
+    () => `${this.checkingLabel()} : ${this.file().name}`,
+  );
+
   /** @ignore Uploading and showing its progress (`showProgress`) → percentage + progress bar. */
   protected readonly showsProgress = computed(() => this.isUploading() && this.showProgress());
 
@@ -97,6 +109,7 @@ export class UiFileUploadItem {
   protected readonly infoLabel = computed(() => {
     const f = this.file();
     if (f.status === 'error') return f.error ?? this.failedLabel();
+    if (f.status === 'checking') return `${this.sizeLabel()} · ${this.checkingLabel()}`;
     if (this.showsProgress()) return `${this.sizeLabel()} · ${Math.round(f.progress)} %`;
     return this.sizeLabel();
   });

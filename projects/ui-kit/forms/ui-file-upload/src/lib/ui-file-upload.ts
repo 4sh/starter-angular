@@ -173,10 +173,10 @@ export class UiFileUpload {
   /** In-flight requests, keyed by file id, so we can abort. */
   private readonly requests = new Map<string, XMLHttpRequest>();
 
-  /** @ignore Files not handed to the app yet: pending, uploading or failed. */
+  /** @ignore Files not handed to the app yet: pending, checking, uploading or failed. */
   private readonly queue = signal<UiLocalUploadFile[]>([]);
   /**
-   * The queue, read-only: the files not handed to the app yet (pending, uploading, failed).
+   * The queue, read-only: the files not handed to the app yet (pending, checking, uploading, failed).
    *
    * It lives in this instance: removing the zone from the DOM (`@if`) while it holds files drops
    * them — the row leaves the list, a built-in upload is aborted, a custom upload's `markError`
@@ -463,6 +463,7 @@ export class UiFileUpload {
           status: 'uploading',
           progress: Math.max(0, Math.min(100, progress)),
         }),
+      markChecking: (file) => this.patch(file.id, { status: 'checking', progress: 0 }),
       markUploaded: (file) => this.handOver(file.id),
       markError: (file, msg) => {
         this.patch(file.id, { status: 'error', error: msg ?? this.uploadErrorMessage() });

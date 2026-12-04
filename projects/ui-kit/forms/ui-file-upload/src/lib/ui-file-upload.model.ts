@@ -2,8 +2,11 @@
 // Shared model for ui-file-upload (drop zone), ui-file-upload-list and ui-file-upload-item.
 // =====================================================================
 
-/** Lifecycle of a selected file. */
-export type UiUploadStatus = 'pending' | 'uploading' | 'completed' | 'error';
+/**
+ * Lifecycle of a selected file: `pending` → (`checking`) → `uploading` → `completed` | `error`.
+ * `checking` is optional: the app checks the file before sending it (format, virus scan…).
+ */
+export type UiUploadStatus = 'pending' | 'checking' | 'uploading' | 'completed' | 'error';
 
 /** A file and its upload state: picked in the uploader, or stored server-side and listed by the app. */
 export interface UiUploadFile {
@@ -67,7 +70,9 @@ export interface UiUploadHandlerEvent {
   markUploaded: (file: UiUploadFile) => void;
   /** Marks a file as failed with an optional message. */
   markError: (file: UiUploadFile, message?: string) => void;
-  /** Updates a file's progress (0–100). */
+  /** Marks a file as being checked before its upload: the row shows `checkingLabel` and an indeterminate bar. */
+  markChecking: (file: UiUploadFile) => void;
+  /** Updates a file's progress (0–100), and marks it uploading. */
   setProgress: (file: UiUploadFile, progress: number) => void;
 }
 

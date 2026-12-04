@@ -186,6 +186,14 @@ $progress-color: var(--ui-file-upload-item-progress-color, var(--global-text-def
     @include utils.control-transition(width);
   }
 
+  // Checking: an instance of ui-progress-bar, fitted to the slim bar of the row.
+  &-progress._indeterminate {
+    --ui-progress-bar-track-height-small: #{$progress-height};
+    --ui-progress-bar-track-radius-small: 0;
+    --ui-progress-bar-track-surface: var(--ui-file-upload-item-progress-surface, var(--form-high-surface-hover));
+    --ui-progress-bar-color: #{$progress-color};
+  }
+
   // --- Error ----------------------------------------------------------
   &._error {
     border-color: var(--ui-file-upload-item-stroke-error, var(--informative-errorhigh-stroke-default)); /// Couleur de bordure d'une ligne en erreur.

@@ -96,6 +96,12 @@ const meta: Meta<UiFileUploadItem> = {
       description: "Nom accessible du spinner d'envoi, où `{0}` est le nom du fichier.",
       table: { type: { summary: 'string' }, defaultValue: { summary: '"Téléversement de {0}"' } },
     },
+    checkingLabel: {
+      control: false,
+      description:
+        "Statut affiché pendant que l'application vérifie le fichier (`checking`). Le nom du fichier est ajouté à ses noms accessibles.",
+      table: { type: { summary: 'string' }, defaultValue: { summary: '"Vérification du fichier…"' } },
+    },
     progressLabel: {
       control: false,
       description: 'Nom accessible de la barre de progression, où `{0}` est le nom du fichier.',
@@ -118,6 +124,14 @@ export const Small: Story = { args: { size: 'small', file: sample('note.txt', 40
 /** Pendant le téléversement : le marqueur bascule sur `ui-spinner` + barre de progression. */
 export const Uploading: Story = {
   args: { file: sample('video-demo.mp4', 18_400_000, 'uploading', { progress: 62 }) },
+};
+
+/**
+ * Vérification avant l'envoi (`checking`) : spinner, « Vérification du fichier… » et barre
+ * indéterminée, au lieu d'un « 0 % » qui passerait pour un envoi bloqué.
+ */
+export const Checking: Story = {
+  args: { file: sample('releve-bancaire.pdf', 2_097_152, 'checking') },
 };
 
 /**

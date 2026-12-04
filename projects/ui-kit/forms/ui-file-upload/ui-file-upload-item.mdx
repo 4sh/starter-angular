@@ -28,6 +28,16 @@ Le contenu projeté dans la ligne s'insère à côté de la corbeille, pour d'au
 
 <Canvas of={ItemStories.Uploading} />
 
+### Vérification avant l'envoi
+
+Quand l'application contrôle le fichier avant de l'envoyer (format, antivirus…), elle le passe
+au statut `checking` — `markChecking()` en envoi personnalisé. La ligne affiche alors
+`checkingLabel` (« Vérification du fichier… ») et une barre indéterminée
+([ui-progress-bar](?path=/docs/components-ui-informative-ui-progress-bar--docs)) au lieu d'un
+« 0 % » qui passerait pour un envoi bloqué. `setProgress()` la fait passer en envoi.
+
+<Canvas of={ItemStories.Checking} />
+
 ### Sans progression connue
 
 Une application ne connaît pas toujours la progression d'un envoi. Depuis Angular 22,
@@ -63,7 +73,7 @@ NG02824 tant que l'application n'a pas ajouté `withXhr()` à `provideHttpClient
     </tr>
     <tr>
       <td><strong>Progression</strong></td>
-      <td>Barre <code>role="progressbar"</code> (<code>aria-valuenow</code>/<code>min</code>/<code>max</code>) ; <code>ui-spinner</code> en région <code>status</code>. Avec <code>showProgress</code> à faux, la barre n'est pas rendue et le spinner garde son nom (<code>uploadingLabel</code>).</td>
+      <td>Barre <code>role="progressbar"</code> (<code>aria-valuenow</code>/<code>min</code>/<code>max</code>) ; <code>ui-spinner</code> en région <code>status</code>. Avec <code>showProgress</code> à faux, la barre n'est pas rendue et le spinner garde son nom (<code>uploadingLabel</code>). Pendant une vérification (<code>checking</code>), le spinner et la barre indéterminée (sans <code>aria-valuenow</code>) portent <code>checkingLabel</code> suivi du nom du fichier.</td>
     </tr>
     <tr>
       <td><strong>Vignette</strong></td>

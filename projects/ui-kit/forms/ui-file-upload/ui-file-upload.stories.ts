@@ -464,9 +464,10 @@ export const CustomUpload: Story = {
       ...listHelpers,
       done: [],
       onUploadHandler: (event: UiUploadHandlerEvent) => {
-        // Ici : envoyez `event.files` vers votre propre service / SDK, puis
-        // signalez la progression et l'issue via les callbacks fournis.
-        simulateUpload(event);
+        // Ici : contrôlez puis envoyez `event.files` vers votre propre service / SDK, en
+        // signalant la vérification, la progression et l'issue via les callbacks fournis.
+        event.files.forEach((file) => event.markChecking(file));
+        setTimeout(() => simulateUpload(event), 1200);
       },
     },
     template: `

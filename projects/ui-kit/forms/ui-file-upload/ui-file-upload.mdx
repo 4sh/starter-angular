@@ -146,8 +146,10 @@ présent », envois en cours compris : elle disparaît au moment où l'envoi com
 
 L'implémentation du téléversement peut être remplacée en activant `customUpload`
 et en définissant un gestionnaire personnalisé (`uploadHandler`). Le gestionnaire
-reçoit les fichiers en attente et des callbacks (`setProgress` / `markUploaded` /
-`markError`) pour piloter l'état.
+reçoit les fichiers en attente et des callbacks (`markChecking` / `setProgress` /
+`markUploaded` / `markError`) pour piloter l'état. `markChecking` signale un contrôle avant
+l'envoi : la ligne affiche « Vérification du fichier… » et une barre indéterminée jusqu'au
+premier `setProgress`.
 
 Sans `setProgress()`, la progression reste à 0 : c'est le cas d'un envoi par `HttpClient`
 sur `fetch` (le défaut d'Angular 22), qui ne mesure pas l'envoi. Passez alors `showProgress`

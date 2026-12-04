@@ -144,6 +144,17 @@ describe('UiFileUpload — a drop zone keeping only its queue (FSHSP-274)', () =
     expect(host.uploaded[0].files[0].file).toBeInstanceOf(File);
   });
 
+  it('shows a file the handler checks before sending it (FSHSP-281)', async () => {
+    const { fixture, host, upload } = await setupUpload();
+    upload.add([pdf('photo.pdf', 50)]);
+    await flush(fixture);
+    const [file] = host.handled[0].files;
+    host.handled[0].markChecking(file);
+    expect(upload.files()[0].status).toBe('checking');
+    host.handled[0].setProgress(file, 20);
+    expect(upload.files()[0]).toMatchObject({ status: 'uploading', progress: 20 });
+  });
+
   it('keeps a failed upload in the queue, outside maxTotalSize', async () => {
     const { fixture, host, upload } = await setupUpload();
     upload.add([pdf('rate.pdf', 200)]);
@@ -284,6 +295,18 @@ describe('UiFileUploadList — the app list (FSHSP-274)', () => {
     expect(query(fixture, '.ui-file-upload-item-meta')[0].textContent?.trim()).toBe('40 B');
     expect(query(fixture, '[role="progressbar"]')).toHaveLength(0);
     expect(query(fixture, 'ui-spinner')).toHaveLength(1);
+  });
+
+  it('shows a checked file with its status and an indeterminate bar (FSHSP-281)', async () => {
+    const checking: UiUploadFile = { ...uploading, status: 'checking', progress: 0 };
+    const { fixture } = await setupList([checking]);
+    expect(query(fixture, '.ui-file-upload-item-meta')[0].textContent?.trim()).toBe(
+      '40 B · Vérification du fichier…',
+    );
+    const bars = query(fixture, '[role="progressbar"]');
+    expect(bars).toHaveLength(1);
+    expect(bars[0].hasAttribute('aria-valuenow')).toBe(false);
+    expect(bars[0].getAttribute('aria-label')).toBe('Vérification du fichier… : envoi.pdf');
   });
 
   it('emits removeRequest with the file, and renders the row actions', async () => {

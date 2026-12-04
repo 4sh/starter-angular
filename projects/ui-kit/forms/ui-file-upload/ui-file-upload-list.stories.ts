@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/angular';
 import { componentWrapperDecorator, moduleMetadata } from '@storybook/angular';
 import { storedUploadFile, UiFileUploadList, UiUploadFile } from '@4sh/ui-kit/forms/ui-file-upload';
 
-/** An app's files: two stored, one uploading, one failed. */
+/** An app's files: two stored, one uploading, one being checked, one failed. */
 const FILES: UiUploadFile[] = [
   storedUploadFile({
     id: 'srv-1',
@@ -18,6 +18,14 @@ const FILES: UiUploadFile[] = [
     type: 'application/pdf',
     status: 'uploading',
     progress: 45,
+  },
+  {
+    id: 'up-3',
+    name: 'facture-mars.pdf',
+    size: 310_000,
+    type: 'application/pdf',
+    status: 'checking',
+    progress: 0,
   },
   {
     id: 'up-2',
@@ -120,6 +128,12 @@ const meta: Meta<UiFileUploadList> = {
       control: false,
       description: "Nom accessible du spinner d'envoi d'une ligne, où `{0}` est le nom du fichier.",
       table: { type: { summary: 'string' }, defaultValue: { summary: '"Téléversement de {0}"' } },
+    },
+    checkingLabel: {
+      control: false,
+      description:
+        "Statut affiché pendant que l'application vérifie un fichier (`checking`). Le nom du fichier est ajouté à ses noms accessibles.",
+      table: { type: { summary: 'string' }, defaultValue: { summary: '"Vérification du fichier…"' } },
     },
     progressLabel: {
       control: false,

@@ -49,6 +49,8 @@ export class UiFileUploadList {
   failedLabel = input<string>('Échec');
   /** Accessible name of a row's upload spinner — `{0}` is the file name. */
   uploadingLabel = input<string>('Téléversement de {0}');
+  /** Status shown on a row the app is checking (`checking`); the file name is appended to its accessible names. */
+  checkingLabel = input<string>('Vérification du fichier…');
   /** Accessible name of a row's progress bar — `{0}` is the file name. */
   progressLabel = input<string>('Progression du téléversement de {0}');
 
