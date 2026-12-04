@@ -21,6 +21,8 @@ file d'attente). Elle empile une ligne
 - `showProgress` à faux retire le pourcentage et la barre des envois en cours, quand
   l'application ne connaît pas leur progression (voir
   [ui-file-upload-item](?path=/docs/components-ui-forms-ui-file-upload-item--docs)).
+- `sizeUnit` choisit l'unité des tailles, lignes et total : `octet` (o, Ko, Mo) ou `byte`
+  (B, KB, MB, par défaut). La valeur ne change pas, seul le symbole change.
 - `fileActionsTemplate` ajoute des actions à côté de la corbeille de chaque ligne (contexte :
   le fichier, `removeRequest`, `openRequest`).
 - `storedUploadFile()` transforme une pièce du serveur (`UiStoredFile`) en ligne.
@@ -38,6 +40,7 @@ file d'attente). Elle empile une ligne
 ## Variantes
 
 <Canvas of={ListStories.Small} />
+<Canvas of={ListStories.Octets} />
 <Canvas of={ListStories.Empty} />
 
 ## Accessibilité

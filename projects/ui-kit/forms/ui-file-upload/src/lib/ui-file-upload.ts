@@ -22,6 +22,7 @@ import {
   formatFileSize,
   isFileTypeAccepted,
   isImageFile,
+  UiFileSizeUnit,
   UiLocalUploadFile,
   UiUploadErrorEvent,
   UiUploadEvent,
@@ -86,6 +87,8 @@ export class UiFileUpload {
   currentCount = input<number, unknown>(0, { transform: numberAttribute });
   /** Size of the files the app already holds, in bytes, counted by `maxTotalSize`. */
   currentTotalSize = input<number, unknown>(0, { transform: numberAttribute });
+  /** Unit of the sizes in the rejection messages (`maxTotalSize`): `octet` (o, Ko, Mo) or `byte` (B, KB, MB). */
+  sizeUnit = input<UiFileSizeUnit>('byte');
   /** Disables selection, drop and upload. */
   disabled = input(false, { transform: booleanAttribute });
 
@@ -372,7 +375,7 @@ export class UiFileUpload {
         const message = formatLabel(
           this.totalSizeExceededMessage(),
           file.name,
-          formatFileSize(maxTotal),
+          formatFileSize(maxTotal, this.sizeUnit()),
         );
         this.fail(item, 'total-size', message, newMessages);
         continue;

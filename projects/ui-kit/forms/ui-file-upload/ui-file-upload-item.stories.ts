@@ -49,6 +49,13 @@ const meta: Meta<UiFileUploadItem> = {
       options: ['default', 'small'],
       table: { type: { summary: 'UiFileUploadItemSize' }, defaultValue: { summary: '"default"' } },
     },
+    sizeUnit: {
+      control: { type: 'inline-radio' },
+      options: ['octet', 'byte'],
+      description:
+        "Unité de la taille affichée : `octet` (o, Ko, Mo) ou `byte` (B, KB, MB). Même valeur, en base 1024.",
+      table: { type: { summary: 'UiFileSizeUnit' }, defaultValue: { summary: '"byte"' } },
+    },
     removable: {
       control: { type: 'boolean' },
       table: { type: { summary: 'boolean' }, defaultValue: { summary: 'true' } },

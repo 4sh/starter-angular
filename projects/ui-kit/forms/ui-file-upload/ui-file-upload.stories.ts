@@ -106,6 +106,12 @@ const meta: Meta<UiFileUpload> = {
         "Onde de pression sur la zone de dépôt et les actions quand l'effet ripple est activé (`provideUiRipple()` ou `[uiRippleScope]`). `false` la coupe sur ce composant, même en activation globale.",
       table: { type: { summary: 'boolean' }, defaultValue: { summary: 'true' } },
     },
+    sizeUnit: {
+      control: false,
+      description:
+        "Unité des tailles dans les messages de refus (`maxTotalSize`) : `octet` (o, Ko, Mo) ou `byte` (B, KB, MB).",
+      table: { type: { summary: 'UiFileSizeUnit' }, defaultValue: { summary: '"byte"' } },
+    },
     maxFileSize: {
       control: false,
       description: 'Taille maximale par fichier, en octets.',

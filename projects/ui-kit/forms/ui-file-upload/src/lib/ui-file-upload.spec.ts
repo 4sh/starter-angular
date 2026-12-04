@@ -11,7 +11,9 @@ import { UiFileUpload } from './ui-file-upload';
 import { UiFileUploadItem } from './ui-file-upload-item';
 import { UiFileUploadList } from './ui-file-upload-list';
 import {
+  formatFileSize,
   storedUploadFile,
+  UiFileSizeUnit,
   UiStoredFile,
   UiUploadErrorEvent,
   UiUploadEvent,
@@ -60,6 +62,7 @@ class UploadHost {
       [openable]="true"
       [showTotal]="true"
       [showProgress]="showProgress()"
+      [sizeUnit]="sizeUnit()"
       [fileActionsTemplate]="actions"
       (openRequest)="opened.push($event)"
       (removeRequest)="removed.push($event)"
@@ -71,6 +74,7 @@ class UploadHost {
 class ListHost {
   readonly files = signal<UiUploadFile[]>([]);
   readonly showProgress = signal(true);
+  readonly sizeUnit = signal<UiFileSizeUnit>('byte');
   readonly opened: UiUploadFile[] = [];
   readonly removed: UiUploadFile[] = [];
 }
@@ -309,6 +313,17 @@ describe('UiFileUploadList — the app list (FSHSP-274)', () => {
     expect(bars[0].getAttribute('aria-label')).toBe('Vérification du fichier… : envoi.pdf');
   });
 
+  it('shows the sizes and the total in octets with sizeUnit="octet" (FSHSP-283)', async () => {
+    const { fixture, host } = await setupList([storedUploadFile(CONTRACT), uploading]);
+    host.sizeUnit.set('octet');
+    await flush(fixture);
+    const metas = query(fixture, '.ui-file-upload-item-meta').map((el) => el.textContent?.trim());
+    expect(metas).toEqual(['200 o', '40 o · 30 %']);
+    expect(query(fixture, '.ui-file-upload-list-total')[0].textContent?.trim()).toBe(
+      '2 fichiers · 240 o',
+    );
+  });
+
   it('emits removeRequest with the file, and renders the row actions', async () => {
     const { fixture, host } = await setupList([storedUploadFile(CONTRACT)]);
     expect(query(fixture, '.see').map((el) => el.textContent?.trim())).toEqual([
@@ -344,5 +359,14 @@ describe('UiFileUploadList / UiFileUploadItem — outputs named as requests (FSH
     for (const type of [UiFileUploadList, UiFileUploadItem]) {
       expect(outputs(type).every((name) => name.endsWith('Request'))).toBe(true);
     }
+  });
+});
+
+describe('formatFileSize — octet or byte (FSHSP-283)', () => {
+  it('keeps the value and changes the symbol', () => {
+    expect(formatFileSize(2_621_440)).toBe('2.5 MB');
+    expect(formatFileSize(2_621_440, 'octet')).toBe('2.5 Mo');
+    expect(formatFileSize(1536, 'octet')).toBe('1.5 Ko');
+    expect(formatFileSize(0, 'octet')).toBe('0 o');
   });
 });

@@ -92,11 +92,19 @@ export interface UiUploadErrorEvent {
   message: string;
 }
 
-/** Human-readable file size (e.g. "2.5 MB"). Base-1024. */
-export function formatFileSize(bytes: number): string {
-  if (!bytes || bytes < 0) return '0 B';
+/** Unit of the displayed sizes: `octet` (o, Ko, Mo…) or `byte` (B, KB, MB…). Same value, base 1024. */
+export type UiFileSizeUnit = 'octet' | 'byte';
+
+const SIZE_UNITS: Record<UiFileSizeUnit, readonly string[]> = {
+  octet: ['o', 'Ko', 'Mo', 'Go', 'To'],
+  byte: ['B', 'KB', 'MB', 'GB', 'TB'],
+};
+
+/** Human-readable file size (e.g. "2.5 MB", or "2.5 Mo" in `octet`). Base-1024. */
+export function formatFileSize(bytes: number, unit: UiFileSizeUnit = 'byte'): string {
+  const units = SIZE_UNITS[unit];
+  if (!bytes || bytes < 0) return `0 ${units[0]}`;
   const k = 1024;
-  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
   const i = Math.min(Math.floor(Math.log(bytes) / Math.log(k)), units.length - 1);
   const value = bytes / Math.pow(k, i);
   const rounded = Math.round(value * 10) / 10;

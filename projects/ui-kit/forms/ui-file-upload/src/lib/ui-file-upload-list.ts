@@ -2,7 +2,7 @@ import { booleanAttribute, Component, computed, input, output, TemplateRef } fro
 import { NgTemplateOutlet } from '@angular/common';
 import { formatLabel } from '@4sh/ui-kit/forms';
 import { UiFileUploadItem } from './ui-file-upload-item';
-import { formatFileSize, UiUploadFile } from './ui-file-upload.model';
+import { formatFileSize, UiFileSizeUnit, UiUploadFile } from './ui-file-upload.model';
 
 export type UiFileUploadListSize = 'default' | 'small';
 
@@ -26,6 +26,8 @@ export class UiFileUploadList {
   files = input<readonly UiUploadFile[]>([]);
   /** Size of the rows. */
   size = input<UiFileUploadListSize>('default');
+  /** Unit of the rows' sizes and of the total: `octet` (o, Ko, Mo) or `byte` (B, KB, MB). */
+  sizeUnit = input<UiFileSizeUnit>('byte');
   /** Whether each row shows its remove button. */
   removable = input(true, { transform: booleanAttribute });
   /** Makes the name of each sent or stored file (`completed`) a button emitting `openRequest`. */
@@ -63,7 +65,11 @@ export class UiFileUploadList {
   protected readonly totalSummary = computed(() => {
     const counted = this.files().filter((f) => f.status !== 'error');
     const size = counted.reduce((sum, f) => sum + f.size, 0);
-    return formatLabel(this.totalLabel(), counted.length, formatFileSize(size));
+    return formatLabel(
+      this.totalLabel(),
+      counted.length,
+      formatFileSize(size, this.sizeUnit()),
+    );
   });
 
   /** @ignore */

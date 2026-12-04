@@ -67,6 +67,13 @@ const meta: Meta<UiFileUploadList> = {
       options: ['default', 'small'],
       table: { type: { summary: 'UiFileUploadListSize' }, defaultValue: { summary: '"default"' } },
     },
+    sizeUnit: {
+      control: { type: 'inline-radio' },
+      options: ['octet', 'byte'],
+      description:
+        "Unité des tailles des lignes et du total : `octet` (o, Ko, Mo) ou `byte` (B, KB, MB). Même valeur, en base 1024.",
+      table: { type: { summary: 'UiFileSizeUnit' }, defaultValue: { summary: '"byte"' } },
+    },
     removable: {
       control: { type: 'boolean' },
       description: 'Affiche le bouton de suppression de chaque ligne.',
@@ -170,6 +177,9 @@ type Story = StoryObj<UiFileUploadList>;
 export const Default: Story = {};
 
 export const Small: Story = { args: { size: 'small' } };
+
+/** Tailles en octets (`sizeUnit="octet"`) : o, Ko, Mo, pour les lignes comme pour le total. */
+export const Octets: Story = { args: { sizeUnit: 'octet' } };
 
 /**
  * L'application décide de ce que font `openRequest` et `removeRequest` : ici, la liste est retirée localement

@@ -2,7 +2,7 @@ import { booleanAttribute, Component, computed, input, output } from '@angular/c
 import { UiIcon, UiIconSize } from '@4sh/ui-kit/base/ui-icon';
 import { UiProgressBar } from '@4sh/ui-kit/informative/ui-progress-bar';
 import { UiSpinner } from '@4sh/ui-kit/informative/ui-spinner';
-import { formatFileSize, UiUploadFile } from './ui-file-upload.model';
+import { formatFileSize, UiFileSizeUnit, UiUploadFile } from './ui-file-upload.model';
 import { formatLabel } from '@4sh/ui-kit/forms';
 
 export type UiFileUploadItemSize = 'default' | 'small';
@@ -32,6 +32,8 @@ export class UiFileUploadItem {
   file = input.required<UiUploadFile>();
   /** Size of the file rows. */
   size = input<UiFileUploadItemSize>('default');
+  /** Unit of the displayed sizes: `octet` (o, Ko, Mo) or `byte` (B, KB, MB). */
+  sizeUnit = input<UiFileSizeUnit>('byte');
   /** FontAwesome icon for non-image files. */
   icon = input<string>('file');
   /** Whether the remove button is shown. */
@@ -62,8 +64,10 @@ export class UiFileUploadItem {
   /** The file name was activated (`openable`, completed file only): the app opens the file. */
   openRequest = output<UiUploadFile>();
 
-  /** @ignore Formatted size (e.g. "2.5 MB"). */
-  protected readonly sizeLabel = computed(() => formatFileSize(this.file().size));
+  /** @ignore Formatted size (e.g. "2.5 MB", "2.5 Mo"). */
+  protected readonly sizeLabel = computed(() =>
+    formatFileSize(this.file().size, this.sizeUnit()),
+  );
 
   /** @ignore Whether the name is a button: `openable`, and a sent or stored file to open. */
   protected readonly canOpen = computed(
