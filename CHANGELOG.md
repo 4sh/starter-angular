@@ -16,6 +16,8 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-04
+
 ### Changed
 
 - ⚠️ **`ui-file-upload-item` et `-list` : l'action suit l'étape de l'envoi** (FSHSP-282).
