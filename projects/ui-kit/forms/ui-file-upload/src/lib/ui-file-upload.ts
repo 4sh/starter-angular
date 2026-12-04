@@ -22,6 +22,7 @@ import {
   formatFileSize,
   isFileTypeAccepted,
   isImageFile,
+  UiFileSizeUnit,
   UiLocalUploadFile,
   UiUploadErrorEvent,
   UiUploadEvent,
@@ -86,6 +87,8 @@ export class UiFileUpload {
   currentCount = input<number, unknown>(0, { transform: numberAttribute });
   /** Size of the files the app already holds, in bytes, counted by `maxTotalSize`. */
   currentTotalSize = input<number, unknown>(0, { transform: numberAttribute });
+  /** Unit of the sizes in the rejection messages (`maxTotalSize`): `octet` (o, Ko, Mo) or `byte` (B, KB, MB). */
+  sizeUnit = input<UiFileSizeUnit>('byte');
   /** Disables selection, drop and upload. */
   disabled = input(false, { transform: booleanAttribute });
 
@@ -173,9 +176,16 @@ export class UiFileUpload {
   /** In-flight requests, keyed by file id, so we can abort. */
   private readonly requests = new Map<string, XMLHttpRequest>();
 
-  /** @ignore Files not handed to the app yet: pending, uploading or failed. */
+  /** @ignore Files not handed to the app yet: pending, checking, uploading or failed. */
   private readonly queue = signal<UiLocalUploadFile[]>([]);
-  /** The queue, read-only: the files not handed to the app yet (pending, uploading, failed). */
+  /**
+   * The queue, read-only: the files not handed to the app yet (pending, checking, uploading, failed).
+   *
+   * It lives in this instance: removing the zone from the DOM (`@if`) while it holds files drops
+   * them — the row leaves the list, a built-in upload is aborted, a custom upload's `markError`
+   * reaches nobody. Hide the zone from the app's own files only (never from this queue), or with
+   * `[hidden]`, which keeps the instance; with `auto=false`, wait for an empty queue.
+   */
   readonly files = this.queue.asReadonly();
 
   /** @ignore Drop-zone highlight while dragging over. */
@@ -268,6 +278,53 @@ export class UiFileUpload {
     const endpoint = this.url();
     if (!endpoint) return;
     for (const f of pending) this.xhrUpload(f, endpoint);
+  }
+
+  /**
+   * Uploads a failed file again, without picking it anew: the queue still holds its `File`.
+   * A failed file takes no room, so `fileLimit` and `maxTotalSize` are checked again (a refusal
+   * keeps it failed, with its message). Ignores a file the queue does not hold or that has not
+   * failed. Without `url` or `customUpload`, the file goes back to pending.
+   */
+  retry(target: UiUploadFile): void {
+    const file = this.queue().find((f) => f.id === target.id);
+    if (!file || file.status !== 'error' || this.disabled()) return;
+
+    const others = this.queue().filter((f) => f.id !== file.id && f.status !== 'error');
+    const limit = this.fileLimit();
+    const maxTotal = this.maxTotalSize();
+    let refusal: Pick<UiUploadErrorEvent, 'reason' | 'message'> | null = null;
+    if (limit != null && this.currentCount() + others.length >= limit) {
+      refusal = { reason: 'limit', message: formatLabel(this.limitReachedMessage(), limit) };
+    } else if (
+      maxTotal != null &&
+      this.currentTotalSize() + totalSize(others) + file.size > maxTotal
+    ) {
+      const max = formatFileSize(maxTotal, this.sizeUnit());
+      refusal = {
+        reason: 'total-size',
+        message: formatLabel(this.totalSizeExceededMessage(), file.name, max),
+      };
+    }
+    if (refusal) {
+      this.messages.set([refusal.message]);
+      this.uploadError.emit({ file, ...refusal });
+      return;
+    }
+
+    const retried: UiLocalUploadFile = {
+      ...file,
+      status: 'pending',
+      progress: 0,
+      error: undefined,
+    };
+    this.queue.update((files) => files.map((f) => (f.id === file.id ? retried : f)));
+    this.messages.set([]);
+    this.filesChange.emit(this.queue());
+
+    const endpoint = this.url();
+    if (this.customUpload()) this.emitCustomUpload([retried]);
+    else if (endpoint) this.xhrUpload(retried, endpoint);
   }
 
   /**
@@ -365,7 +422,7 @@ export class UiFileUpload {
         const message = formatLabel(
           this.totalSizeExceededMessage(),
           file.name,
-          formatFileSize(maxTotal),
+          formatFileSize(maxTotal, this.sizeUnit()),
         );
         this.fail(item, 'total-size', message, newMessages);
         continue;
@@ -456,6 +513,7 @@ export class UiFileUpload {
           status: 'uploading',
           progress: Math.max(0, Math.min(100, progress)),
         }),
+      markChecking: (file) => this.patch(file.id, { status: 'checking', progress: 0 }),
       markUploaded: (file) => this.handOver(file.id),
       markError: (file, msg) => {
         this.patch(file.id, { status: 'error', error: msg ?? this.uploadErrorMessage() });

@@ -79,7 +79,8 @@ comme id de ligne.
 />
 <ui-file-upload-list
   [files]="files()" [openable]="true" [showTotal]="true"
-  (open)="preview($event)" (remove)="onRemove($event)"
+  (openRequest)="preview($event)" (removeRequest)="onRemove($event)"
+  (cancelRequest)="upload().remove($event)"
 />
 ```
 
@@ -104,8 +105,13 @@ onRemove(file: UiUploadFile): void {
   file et sort par `uploaded`, au statut `completed`, avec son `File` mais sans aperçu (son
   object URL est révoqué). Ajoutez-le à votre liste dans le même gestionnaire : aucune ligne
   n'apparaît en double, il n'y a rien à synchroniser.
+- **Annulation** : pendant une vérification ou un envoi, la ligne propose une croix au lieu de
+  la corbeille ; elle émet `cancelRequest`, que l'application relie à `remove()` (qui
+  interrompt l'envoi intégré). `[cancelable]="false"` garde la corbeille, qui émet
+  `removeRequest`.
 - **Échecs** : un fichier en échec reste dans la file jusqu'à ce qu'on le retire
-  (`remove()`, `clear()`). `remove()` ignore un fichier que la file ne détient pas.
+  (`remove()`, `clear()`) ou qu'on le relance (`retry()`, voir plus bas). `remove()` et
+  `retry()` ignorent un fichier que la file ne détient pas.
 - **Limites** : `fileLimit` et `maxTotalSize` comptent les fichiers déjà détenus par
   l'application (`currentCount`, `currentTotalSize`) plus la file d'attente, échecs exclus.
   `maxFileSize` reste par fichier.
@@ -123,9 +129,29 @@ l'application, que la zone ignore. Le modèle conseillé :
 
 - **Masquez la zone** tant qu'une pièce est présente (`[hidden]`, qui garde la référence de
   template `#upload` utilisable pour la liste).
-- **Remplacez explicitement** : une action « Remplacer » réaffiche la zone ; l'ancienne pièce
-  reste en place et n'est supprimée côté serveur qu'à la réussite du nouvel envoi
-  (`uploaded`). Si l'envoi échoue, le formulaire garde sa pièce.
+- **Remplacez explicitement** : avec `replaceable`, la liste propose « Remplacer » sur la pièce
+  et émet `replaceRequest` ; l'application réaffiche la zone et ouvre le sélecteur
+  (`choose()`). L'ancienne pièce reste en place et n'est supprimée côté serveur qu'à la
+  réussite du nouvel envoi (`uploaded`). Si l'envoi échoue, le formulaire garde sa pièce.
+
+```html
+<ui-file-upload-list [files]="files()" [replaceable]="!replacing()"
+  (replaceRequest)="replacing.set(true); upload().choose()" … />
+<ui-file-upload [hidden]="piece() && !replacing()" (uploaded)="onReplaced($event)" … />
+```
+
+### Masquer la zone sans perdre sa file
+
+La file d'attente (`files()`) vit dans l'instance de la zone. Retirer la zone du DOM (`@if`)
+pendant qu'elle détient des fichiers les perd : la ligne disparaît de la liste, un envoi
+intégré est interrompu, et en `customUpload` un `markError` n'atteint plus personne — l'échec
+n'est jamais affiché. C'est ce qui arrive si la zone est masquée dès qu'« un fichier est
+présent », envois en cours compris : elle disparaît au moment où l'envoi commence.
+
+- Décidez d'après les **seules pièces de l'application** (enregistrées), jamais d'après
+  `files()`.
+- Préférez `[hidden]` à `@if` : l'instance et sa file restent en place.
+- En envoi manuel (`auto=false`), attendez que la file soit vide avant de retirer la zone.
 
 <Canvas of={FileUploadStories.SingleFile} />
 
@@ -133,10 +159,30 @@ l'application, que la zone ignore. Le modèle conseillé :
 
 L'implémentation du téléversement peut être remplacée en activant `customUpload`
 et en définissant un gestionnaire personnalisé (`uploadHandler`). Le gestionnaire
-reçoit les fichiers en attente et des callbacks (`setProgress` / `markUploaded` /
-`markError`) pour piloter l'état.
+reçoit les fichiers en attente et des callbacks (`markChecking` / `setProgress` /
+`markUploaded` / `markError`) pour piloter l'état. `markChecking` signale un contrôle avant
+l'envoi : la ligne affiche « Vérification du fichier… » et une barre indéterminée jusqu'au
+premier `setProgress`.
+
+Sans `setProgress()`, la progression reste à 0 : c'est le cas d'un envoi par `HttpClient`
+sur `fetch` (le défaut d'Angular 22), qui ne mesure pas l'envoi. Passez alors `showProgress`
+à faux sur la liste.
 
 <Canvas of={FileUploadStories.CustomUpload} />
+
+## Réessayer un envoi
+
+Un fichier dont l'envoi a échoué reste dans la file avec son `File`. `retry(file)` le renvoie
+sans le faire choisir de nouveau : XHR intégré, ou nouvel `uploadHandler` en `customUpload`.
+Un échec ne prend aucune place : `fileLimit` et `maxTotalSize` sont vérifiés de nouveau, et un
+refus le laisse en échec avec son message. La liste propose le bouton avec `retryable` et
+émet `retryRequest`, que l'application relie à `retry()`.
+
+```html
+<ui-file-upload-list [files]="files()" [retryable]="true" (retryRequest)="upload().retry($event)" … />
+```
+
+<Canvas of={FileUploadStories.RetryFailedUpload} />
 
 ## Image Preview
 

@@ -106,6 +106,12 @@ const meta: Meta<UiFileUpload> = {
         "Onde de pression sur la zone de dépôt et les actions quand l'effet ripple est activé (`provideUiRipple()` ou `[uiRippleScope]`). `false` la coupe sur ce composant, même en activation globale.",
       table: { type: { summary: 'boolean' }, defaultValue: { summary: 'true' } },
     },
+    sizeUnit: {
+      control: false,
+      description:
+        'Unité des tailles dans les messages de refus (`maxTotalSize`) : `octet` (o, Ko, Mo) ou `byte` (B, KB, MB).',
+      table: { type: { summary: 'UiFileSizeUnit' }, defaultValue: { summary: '"byte"' } },
+    },
     maxFileSize: {
       control: false,
       description: 'Taille maximale par fichier, en octets.',
@@ -311,7 +317,8 @@ export const Auto: Story = {
           (uploaded)="done = merge(done, $event.files)"
         />
         <ui-file-upload-list [files]="merge(done, up.files())" [size]="size"
-          (remove)="done = without(done, $event); up.remove($event)" />
+          (removeRequest)="done = without(done, $event); up.remove($event)"
+          (cancelRequest)="up.remove($event)" />
       </div>
     `,
   }),
@@ -340,7 +347,8 @@ export const Advanced: Story = {
           (uploaded)="done = merge(done, $event.files)"
         />
         <ui-file-upload-list [files]="merge(done, up.files())" [size]="size"
-          (remove)="done = without(done, $event); up.remove($event)" />
+          (removeRequest)="done = without(done, $event); up.remove($event)"
+          (cancelRequest)="up.remove($event)" />
       </div>
     `,
   }),
@@ -355,7 +363,7 @@ const STORED_FILES: UiStoredFile[] = [
 /**
  * Fichiers enregistrés — l'application tient la liste des pièces (`storedUploadFile()` en fait
  * des lignes) et y ajoute chaque envoi réussi (`uploaded`). La liste rend le nom des pièces
- * cliquable (`openable` → `open`, pas sur un envoi en cours ou en échec), ajoute une action
+ * cliquable (`openable` → `openRequest`, pas sur un envoi en cours ou en échec), ajoute une action
  * « Voir » (`fileActionsTemplate`) et affiche le total (`showTotal`, échecs exclus). La zone
  * reçoit la taille déjà occupée (`currentTotalSize`) pour plafonner l'ensemble (`maxTotalSize`).
  */
@@ -386,10 +394,11 @@ export const StoredFiles: Story = {
           [showTotal]="true"
           [fileActionsTemplate]="actions"
           ariaLabel="Pièces du dossier"
-          (open)="lastOpened = $event.name"
-          (remove)="saved = without(saved, $event); up.remove($event)"
+          (openRequest)="lastOpened = $event.name"
+          (removeRequest)="saved = without(saved, $event); up.remove($event)"
+          (cancelRequest)="up.remove($event)"
         />
-        <ng-template #actions let-f let-open="open">
+        <ng-template #actions let-f let-open="openRequest">
           @if (f.status === 'completed') {
             <button type="button" class="sb-see" (click)="open(f)">Voir</button>
           }
@@ -411,7 +420,9 @@ export const StoredFiles: Story = {
  * Fichier unique — l'application masque la zone tant qu'une pièce est présente. Le
  * remplacement est explicite (« Remplacer ») et l'ancienne pièce reste en place jusqu'à la
  * réussite du nouvel envoi (`uploaded`, où l'application supprime l'ancienne côté serveur) :
- * un échec ne laisse pas le formulaire sans pièce.
+ * un échec ne laisse pas le formulaire sans pièce. La zone est masquée d'après la seule pièce
+ * de l'application (`piece`), jamais d'après sa file (`up.files()`), et en `[hidden]` : un
+ * `@if` la détruirait avec l'envoi en cours.
  */
 export const SingleFile: Story = {
   render: (args) => ({
@@ -424,14 +435,11 @@ export const SingleFile: Story = {
     },
     template: `
       <div style="width: 460px; max-width: 90vw; display: flex; flex-direction: column; gap: 12px">
-        <ui-file-upload-list [files]="merge(piece, up.files())"
-          (remove)="piece = without(piece, $event); up.remove($event)">
+        <ui-file-upload-list [files]="merge(piece, up.files())" [replaceable]="!replacing"
+          (replaceRequest)="replacing = true; up.choose()"
+          (removeRequest)="piece = without(piece, $event); up.remove($event)"
+          (cancelRequest)="up.remove($event)">
         </ui-file-upload-list>
-        @if (piece.length && !replacing) {
-          <div>
-            <button type="button" class="sb-see" (click)="replacing = true">Remplacer</button>
-          </div>
-        }
         <ui-file-upload #up
           [hidden]="piece.length > 0 && !replacing"
           mode="drag" [customUpload]="true" [auto]="true"
@@ -441,10 +449,6 @@ export const SingleFile: Story = {
           (uploadHandler)="onUploadHandler($event)"
           (uploaded)="piece = $event.files; replacing = false"
         />
-        <style>
-          .sb-see { padding:2px 8px; border:none; border-radius:6px; background:transparent;
-            color:var(--actions-low-content-default); font-weight:700; cursor:pointer; }
-        </style>
       </div>
     `,
   }),
@@ -462,9 +466,10 @@ export const CustomUpload: Story = {
       ...listHelpers,
       done: [],
       onUploadHandler: (event: UiUploadHandlerEvent) => {
-        // Ici : envoyez `event.files` vers votre propre service / SDK, puis
-        // signalez la progression et l'issue via les callbacks fournis.
-        simulateUpload(event);
+        // Ici : contrôlez puis envoyez `event.files` vers votre propre service / SDK, en
+        // signalant la vérification, la progression et l'issue via les callbacks fournis.
+        event.files.forEach((file) => event.markChecking(file));
+        setTimeout(() => simulateUpload(event), 1200);
       },
     },
     template: `
@@ -478,10 +483,55 @@ export const CustomUpload: Story = {
           (uploaded)="done = merge(done, $event.files)"
         />
         <ui-file-upload-list [files]="merge(done, up.files())"
-          (remove)="done = without(done, $event); up.remove($event)" />
+          (removeRequest)="done = without(done, $event); up.remove($event)"
+          (cancelRequest)="up.remove($event)" />
       </div>
     `,
   }),
+  args: {},
+};
+
+/**
+ * Réessayer — un envoi échoue (ici, le premier essai de chaque fichier) : la ligne propose
+ * « Réessayer » (`retryable`), et l'application relance l'envoi avec `retry()`, sans faire
+ * choisir le fichier de nouveau.
+ */
+export const RetryFailedUpload: Story = {
+  render: (args) => {
+    const failedOnce = new Set<string>();
+    return {
+      props: {
+        ...args,
+        ...listHelpers,
+        done: [],
+        onUploadHandler: (event: UiUploadHandlerEvent) => {
+          const retried = event.files.filter((f) => failedOnce.has(f.id));
+          for (const file of event.files.filter((f) => !failedOnce.has(f.id))) {
+            failedOnce.add(file.id);
+            event.setProgress(file, 35);
+            setTimeout(() => event.markError(file, 'Erreur réseau'), 700);
+          }
+          if (retried.length) simulateUpload({ ...event, files: retried });
+        },
+      },
+      template: `
+        <div style="width: 460px; max-width: 90vw; display: flex; flex-direction: column; gap: 12px">
+          <ui-file-upload #up
+            mode="drag" [multiple]="true" [customUpload]="true" [auto]="true"
+            [showControls]="false"
+            hint="Le premier envoi de chaque fichier échoue"
+            ariaLabel="Téléverser des pièces"
+            (uploadHandler)="onUploadHandler($event)"
+            (uploaded)="done = merge(done, $event.files)"
+          />
+          <ui-file-upload-list [files]="merge(done, up.files())" [retryable]="true"
+            (retryRequest)="up.retry($event)"
+            (removeRequest)="done = without(done, $event); up.remove($event)"
+            (cancelRequest)="up.remove($event)" />
+        </div>
+      `,
+    };
+  },
   args: {},
 };
 

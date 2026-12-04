@@ -1,12 +1,14 @@
 <div [class]="classes()">
   <div class="ui-file-upload-item-file">
     <span class="ui-file-upload-item-media">
-      @if (isUploading()) {
+      @if (isChecking()) {
+        <ui-spinner size="small" [ariaLabel]="checkingAriaLabel()" />
+      } @else if (isUploading()) {
         <ui-spinner size="small" [ariaLabel]="uploadingAriaLabel()" />
       } @else if (thumbnail(); as src) {
         <img class="ui-file-upload-item-thumb" [src]="src" alt="" />
       } @else {
-        <ui-icon [name]="isError() ? 'triangle-exclamation' : icon()" [size]="iconSize()" />
+        <ui-icon [name]="fileIcon()" [size]="iconSize()" />
       }
     </span>
 
@@ -30,18 +32,51 @@
 
   <ng-content />
 
-  @if (removable()) {
+  @if (showCancel()) {
     <button
       type="button"
-      class="ui-file-upload-item-remove"
-      [attr.aria-label]="removeAriaLabel() + ' : ' + file().name"
-      (click)="onRemove()"
+      class="ui-file-upload-item-action _cancel"
+      [attr.aria-label]="actionAriaLabels().cancel"
+      (click)="onCancel()"
     >
-      <ui-icon name="trash" [size]="iconSize()" />
+      <ui-icon [name]="resolvedIcons().cancel" [size]="iconSize()" />
     </button>
   }
 
-  @if (isUploading()) {
+  @if (showRetry()) {
+    <button
+      type="button"
+      class="ui-file-upload-item-action _retry"
+      [attr.aria-label]="actionAriaLabels().retry"
+      (click)="onRetry()"
+    >
+      <ui-icon [name]="resolvedIcons().retry" [size]="iconSize()" />
+    </button>
+  }
+
+  @if (showReplace()) {
+    <button
+      type="button"
+      class="ui-file-upload-item-action _replace"
+      [attr.aria-label]="actionAriaLabels().replace"
+      (click)="onReplace()"
+    >
+      <ui-icon [name]="resolvedIcons().replace" [size]="iconSize()" />
+    </button>
+  }
+
+  @if (showRemove()) {
+    <button
+      type="button"
+      class="ui-file-upload-item-action _remove"
+      [attr.aria-label]="actionAriaLabels().remove"
+      (click)="onRemove()"
+    >
+      <ui-icon [name]="resolvedIcons().remove" [size]="iconSize()" />
+    </button>
+  }
+
+  @if (showsProgress()) {
     <div
       class="ui-file-upload-item-progress"
       role="progressbar"
@@ -51,6 +86,15 @@
       [attr.aria-label]="progressAriaLabel()"
     >
       <span class="ui-file-upload-item-progress-bar" [style.width.%]="file().progress"></span>
+    </div>
+  } @else if (isChecking()) {
+    <div class="ui-file-upload-item-progress _indeterminate">
+      <ui-progress-bar
+        mode="indeterminate"
+        size="small"
+        [showValue]="false"
+        [ariaLabel]="checkingAriaLabel()"
+      />
     </div>
   }
 </div>

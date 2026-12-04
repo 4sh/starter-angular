@@ -6,20 +6,38 @@
           <ui-file-upload-item
             [file]="f"
             [size]="size()"
+            [sizeUnit]="sizeUnit()"
             [removable]="removable()"
+            [cancelable]="cancelable()"
+            [retryable]="retryable()"
+            [replaceable]="replaceable()"
+            [icons]="icons()"
             [openable]="openable()"
+            [showProgress]="showProgress()"
             [openLabel]="openLabel()"
             [removeAriaLabel]="removeAriaLabel()"
+            [actionLabels]="actionLabels()"
             [failedLabel]="failedLabel()"
             [uploadingLabel]="uploadingLabel()"
+            [checkingLabel]="checkingLabel()"
             [progressLabel]="progressLabel()"
-            (remove)="remove.emit($event)"
-            (open)="open.emit($event)"
+            (removeRequest)="removeRequest.emit($event)"
+            (cancelRequest)="cancelRequest.emit($event)"
+            (retryRequest)="retryRequest.emit($event)"
+            (replaceRequest)="replaceRequest.emit($event)"
+            (openRequest)="openRequest.emit($event)"
           >
             @if (fileActionsTemplate(); as actions) {
               <ng-container
                 [ngTemplateOutlet]="actions"
-                [ngTemplateOutletContext]="{ $implicit: f, remove: removeFn, open: openFn }"
+                [ngTemplateOutletContext]="{
+                  $implicit: f,
+                  removeRequest: removeRequestFn,
+                  cancelRequest: cancelRequestFn,
+                  retryRequest: retryRequestFn,
+                  replaceRequest: replaceRequestFn,
+                  openRequest: openRequestFn,
+                }"
               />
             }
           </ui-file-upload-item>

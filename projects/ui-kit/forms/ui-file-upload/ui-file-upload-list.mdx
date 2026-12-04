@@ -8,7 +8,7 @@ import * as ListStories from './ui-file-upload-list.stories';
 
 Liste des fichiers d'une application — pièces enregistrées côté serveur, envois en cours,
 échecs. **Présentationnelle et sans état** : l'application lui passe `files`
-(`UiUploadFile[]`) et décide de ce que font `open` (aperçu, téléchargement) et `remove`
+(`UiUploadFile[]`) et décide de ce que font `openRequest` (aperçu, téléchargement) et `removeRequest`
 (suppression côté serveur, ou `remove()` de
 [ui-file-upload](?path=/docs/components-ui-forms-ui-file-upload--docs) pour un fichier de sa
 file d'attente). Elle empile une ligne
@@ -18,8 +18,24 @@ file d'attente). Elle empile une ligne
   seulement : un envoi en cours ou en échec n'a rien à ouvrir.
 - `showTotal` affiche le nombre de fichiers et leur taille totale, **échecs exclus** — le même
   périmètre que le plafond `maxTotalSize` de la zone.
+- Pendant une vérification ou un envoi, une croix remplace la corbeille et émet
+  `cancelRequest` (`cancelable`, vrai par défaut). Pour un fichier de la file de la zone,
+  reliez-la à `remove()`.
+- Avec `retryable`, chaque fichier en échec propose « Réessayer » et émet `retryRequest` :
+  pour un fichier de la file de la zone, reliez-le à `retry()`.
+- Avec `replaceable`, chaque fichier envoyé ou enregistré propose « Remplacer » et émet
+  `replaceRequest` : l'application fait choisir le nouveau fichier (`choose()` de la zone) et
+  ne retire l'ancien qu'à la réussite de l'envoi (voir « Fichier unique » sur
+  [ui-file-upload](?path=/docs/components-ui-forms-ui-file-upload--docs)).
+- `icons` et `actionLabels` règlent les icônes et les noms accessibles des boutons des lignes
+  (cartes partielles).
+- `showProgress` à faux retire le pourcentage et la barre des envois en cours, quand
+  l'application ne connaît pas leur progression (voir
+  [ui-file-upload-item](?path=/docs/components-ui-forms-ui-file-upload-item--docs)).
+- `sizeUnit` choisit l'unité des tailles, lignes et total : `octet` (o, Ko, Mo) ou `byte`
+  (B, KB, MB, par défaut). La valeur ne change pas, seul le symbole change.
 - `fileActionsTemplate` ajoute des actions à côté de la corbeille de chaque ligne (contexte :
-  le fichier, `remove`, `open`).
+  le fichier, `removeRequest`, `cancelRequest`, `openRequest`).
 - `storedUploadFile()` transforme une pièce du serveur (`UiStoredFile`) en ligne.
 
 <Canvas of={ListStories.Default} />
@@ -35,6 +51,7 @@ file d'attente). Elle empile une ligne
 ## Variantes
 
 <Canvas of={ListStories.Small} />
+<Canvas of={ListStories.Octets} />
 <Canvas of={ListStories.Empty} />
 
 ## Accessibilité
@@ -53,7 +70,7 @@ file d'attente). Elle empile une ligne
     </tr>
     <tr>
       <td><strong>Lignes</strong></td>
-      <td>Suppression, nom cliquable et progression : voir <code>ui-file-upload-item</code>. Leurs libellés se règlent depuis la liste (<code>openLabel</code>, <code>removeAriaLabel</code>, <code>uploadingLabel</code>, <code>progressLabel</code>, <code>failedLabel</code>).</td>
+      <td>Suppression, nom cliquable et progression : voir <code>ui-file-upload-item</code>. Leurs libellés se règlent depuis la liste (<code>openLabel</code>, <code>removeAriaLabel</code>, <code>uploadingLabel</code>, <code>checkingLabel</code>, <code>progressLabel</code>, <code>failedLabel</code>).</td>
     </tr>
     <tr>
       <td><strong>Total</strong></td>

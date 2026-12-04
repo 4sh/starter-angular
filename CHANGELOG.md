@@ -18,6 +18,33 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ### Changed
 
+- ⚠️ **`ui-file-upload-item` et `-list` : l'action suit l'étape de l'envoi** (FSHSP-282).
+  Pendant une vérification ou un envoi, une croix « Annuler l'envoi » remplace la corbeille et
+  émet `cancelRequest` (`cancelable`, vrai par défaut) ; la corbeille revient ensuite. Les
+  icônes se règlent par une carte partielle `icons` (icône de tête par statut, boutons) et les
+  noms accessibles des nouveaux boutons par `actionLabels`. **Migration** :
+  - reliez `(cancelRequest)` comme l'annulation d'un envoi — pour un fichier de la file de la
+    zone, `(cancelRequest)="upload.remove($event)"` — ou gardez la corbeille pendant l'envoi
+    avec `[cancelable]="false"` ;
+  - hooks des boutons de la ligne : `--ui-file-upload-item-remove-*` →
+    `--ui-file-upload-item-action-*` (`padding`, `radius`, `color`, `color-hover`,
+    `focus-ring-color`) ; classe `.ui-file-upload-item-remove` →
+    `.ui-file-upload-item-action._remove`.
+
+- ⚠️ **`ui-file-upload-list` et `ui-file-upload-item` : les sorties deviennent des demandes**
+  (FSHSP-277). `remove` et `open` portaient presque les noms de la méthode `remove()` et de la
+  sortie `removed` de la zone, et une confusion compilait sans erreur : Angular prend une
+  sortie inconnue pour un événement DOM, si bien qu'un `(remove)` posé sur `<ui-file-upload>`
+  n'était jamais appelé. **Migration** :
+  - `(remove)` → `(removeRequest)` et `(open)` → `(openRequest)`, sur la liste comme sur la
+    ligne ;
+  - dans le contexte de `fileActionsTemplate`, `remove` → `removeRequest` et `open` →
+    `openRequest` (`let-open="open"` → `let-open="openRequest"`).
+
+  La zone ne change pas : `remove()` est un ordre, `removed` un constat. Sa doc précise aussi
+  quand la masquer sans perdre sa file (`[hidden]` plutôt que `@if`, d'après les seules pièces
+  de l'application).
+
 - **Surcouches plein écran rendues à la fin du `<body>`, au-dessus de toute la page**
   (FSHSP-272) : `ui-modal`, `ui-drawer`, `ui-bottom-sheet` et l'aperçu de `ui-image`. Rendues
   là où elles étaient déclarées, elles restaient prises dans le contexte d'empilement de leur
@@ -31,6 +58,30 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ### Added
 
+- **`ui-file-upload-list` et `-item` : remplacer un fichier envoyé** (FSHSP-284).
+  `replaceable` (faux par défaut) ajoute « Remplacer » aux fichiers envoyés ou enregistrés
+  (`completed`) et émet `replaceRequest` ; l'application ouvre le sélecteur de la zone
+  (`choose()`) et ne retire l'ancien fichier qu'à la réussite du nouvel envoi. L'icône se
+  règle par `icons.replace`, le nom accessible par `actionLabels.replace`.
+- **`ui-file-upload` : réessayer un envoi en échec** (FSHSP-285). `retry(file)` renvoie un
+  fichier de la file sans le faire choisir de nouveau (XHR intégré, ou nouvel `uploadHandler`) ;
+  `fileLimit` et `maxTotalSize` sont vérifiés de nouveau. Sur la liste et la ligne,
+  `retryable` (faux par défaut) ajoute « Réessayer » aux fichiers en échec et émet
+  `retryRequest`.
+- **`ui-file-upload`, `-list` et `-item` : `sizeUnit`** (FSHSP-283). `octet` affiche les tailles
+  en o, Ko, Mo ; `byte` (par défaut, rien ne change) en B, KB, MB. La valeur reste la même, en
+  base 1024. Sur la zone, l'unité vaut pour le message de refus de `maxTotalSize`.
+  `formatFileSize()` prend l'unité en second paramètre.
+- **`ui-file-upload` : statut `checking`, « Vérification du fichier… »** (FSHSP-281). Un
+  fichier que l'application contrôle avant de l'envoyer (format, antivirus…) n'affiche plus un
+  « 0 % » figé : sa ligne montre `checkingLabel` et une barre indéterminée (instance de
+  `ui-progress-bar`). En envoi personnalisé, `markChecking(file)` rejoint les callbacks de
+  `uploadHandler` ; le premier `setProgress()` passe le fichier en envoi. `checkingLabel` se
+  règle sur la ligne et sur la liste.
+- **`ui-file-upload-list` et `ui-file-upload-item` : `showProgress`** (FSHSP-278). À faux, un
+  envoi en cours garde son spinner, son nom et sa taille, sans « N % » ni barre de
+  progression. Pour les applications qui ne connaissent pas la progression : `HttpClient` sur
+  `fetch` (le défaut d'Angular 22) ne mesure pas l'envoi. Vrai par défaut, rien ne change.
 - **`@4sh/ui-kit/overlay` : `renderInBody()`** (FSHSP-272). Rend le template d'une surcouche à
   la fin du `<body>` tout en le gardant lié au composant qui l'appelle ; `inPlace()` le rend
   sur place (`contained`, rendu serveur).
