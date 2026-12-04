@@ -9,6 +9,7 @@
             [sizeUnit]="sizeUnit()"
             [removable]="removable()"
             [cancelable]="cancelable()"
+            [retryable]="retryable()"
             [icons]="icons()"
             [openable]="openable()"
             [showProgress]="showProgress()"
@@ -21,6 +22,7 @@
             [progressLabel]="progressLabel()"
             (removeRequest)="removeRequest.emit($event)"
             (cancelRequest)="cancelRequest.emit($event)"
+            (retryRequest)="retryRequest.emit($event)"
             (openRequest)="openRequest.emit($event)"
           >
             @if (fileActionsTemplate(); as actions) {
@@ -30,6 +32,7 @@
                   $implicit: f,
                   removeRequest: removeRequestFn,
                   cancelRequest: cancelRequestFn,
+                  retryRequest: retryRequestFn,
                   openRequest: openRequestFn,
                 }"
               />

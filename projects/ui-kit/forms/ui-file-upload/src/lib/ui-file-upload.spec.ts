@@ -65,11 +65,13 @@ class UploadHost {
       [showProgress]="showProgress()"
       [sizeUnit]="sizeUnit()"
       [cancelable]="cancelable()"
+      [retryable]="retryable()"
       [icons]="icons()"
       [fileActionsTemplate]="actions"
       (openRequest)="opened.push($event)"
       (removeRequest)="removed.push($event)"
       (cancelRequest)="canceled.push($event)"
+      (retryRequest)="retried.push($event)"
     />
     <ng-template #actions let-file>
       <button type="button" class="see">Voir {{ file.name }}</button>
@@ -82,6 +84,8 @@ class ListHost {
   readonly cancelable = signal(true);
   readonly icons = signal<Partial<UiFileUploadItemIcons>>({});
   readonly canceled: UiUploadFile[] = [];
+  readonly retryable = signal(false);
+  readonly retried: UiUploadFile[] = [];
   readonly opened: UiUploadFile[] = [];
   readonly removed: UiUploadFile[] = [];
 }
@@ -164,6 +168,35 @@ describe('UiFileUpload — a drop zone keeping only its queue (FSHSP-274)', () =
     expect(upload.files()[0].status).toBe('checking');
     host.handled[0].setProgress(file, 20);
     expect(upload.files()[0]).toMatchObject({ status: 'uploading', progress: 20 });
+  });
+
+  it('uploads a failed file again on retry(), without picking it anew (FSHSP-285)', async () => {
+    const { fixture, host, upload } = await setupUpload();
+    upload.add([pdf('rate.pdf', 50)]);
+    await flush(fixture);
+    host.handled[0].markError(host.handled[0].files[0], 'Erreur réseau');
+    await flush(fixture);
+
+    upload.retry(upload.files()[0]);
+    await flush(fixture);
+    expect(host.handled).toHaveLength(2);
+    expect(host.handled[1].files[0].file).toBe(host.handled[0].files[0].file);
+    expect(upload.files()[0]).toMatchObject({ status: 'uploading', error: undefined });
+  });
+
+  it('checks the limits again on retry(): a refusal keeps the file failed (FSHSP-285)', async () => {
+    const { fixture, host, upload } = await setupUpload();
+    upload.add([pdf('rate.pdf', 200)]);
+    await flush(fixture);
+    host.handled[0].markError(host.handled[0].files[0]);
+    upload.add([pdf('ok.pdf', 200)]);
+    await flush(fixture);
+
+    upload.retry(upload.files()[0]);
+    await flush(fixture);
+    expect(upload.files()[0].status).toBe('error');
+    expect(host.errors.at(-1)?.reason).toBe('total-size');
+    expect(host.handled).toHaveLength(2);
   });
 
   it('keeps a failed upload in the queue, outside maxTotalSize', async () => {
@@ -369,6 +402,22 @@ describe('UiFileUploadItem — an action per stage (FSHSP-282)', () => {
     await flush(fixture);
     expect(host.canceled.map((f) => f.id)).toEqual(['up-1']);
     expect(host.removed).toEqual([]);
+  });
+
+  it('offers retry on a failed file when retryable, and emits retryRequest', async () => {
+    const failed: UiUploadFile = { ...uploading, status: 'error', error: 'Erreur réseau' };
+    const { fixture, host } = await setupList([failed]);
+    expect(actions(fixture)).toEqual(['Supprimer le fichier : envoi.pdf']);
+
+    host.retryable.set(true);
+    await flush(fixture);
+    expect(actions(fixture)).toEqual([
+      "Réessayer l'envoi : envoi.pdf",
+      'Supprimer le fichier : envoi.pdf',
+    ]);
+    query<HTMLButtonElement>(fixture, '.ui-file-upload-item-action._retry')[0].click();
+    await flush(fixture);
+    expect(host.retried.map((f) => f.id)).toEqual(['up-1']);
   });
 
   it('keeps the trash while uploading when not cancelable', async () => {

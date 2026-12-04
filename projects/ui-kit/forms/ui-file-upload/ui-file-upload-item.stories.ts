@@ -72,10 +72,16 @@ const meta: Meta<UiFileUploadItem> = {
         'Pendant une vérification ou un envoi, une croix qui émet `cancelRequest` remplace la corbeille. À faux, la corbeille reste et émet `removeRequest`.',
       table: { type: { summary: 'boolean' }, defaultValue: { summary: 'true' } },
     },
+    retryable: {
+      control: { type: 'boolean' },
+      description:
+        'Sur un fichier en échec, un bouton « Réessayer » qui émet `retryRequest`, à côté de la corbeille.',
+      table: { type: { summary: 'boolean' }, defaultValue: { summary: 'false' } },
+    },
     icons: {
       control: false,
       description:
-        "Icônes FontAwesome par rôle, en carte partielle (le reste garde sa valeur par défaut) : icône de tête par statut (`pending`, `completed` — par défaut `icon` —, `error`) et boutons d'action (`remove`, `cancel`). Par défaut : `error` = triangle-exclamation, `remove` = trash, `cancel` = xmark.",
+        "Icônes FontAwesome par rôle, en carte partielle (le reste garde sa valeur par défaut) : icône de tête par statut (`pending`, `completed` — par défaut `icon` —, `error`) et boutons d'action (`remove`, `cancel`, `retry`). Par défaut : `error` = triangle-exclamation, `remove` = trash, `cancel` = xmark, `retry` = rotate-right.",
       table: {
         type: { summary: 'Partial<UiFileUploadItemIcons>' },
         defaultValue: { summary: '{}' },
@@ -84,7 +90,7 @@ const meta: Meta<UiFileUploadItem> = {
     actionLabels: {
       control: false,
       description:
-        "Noms accessibles des boutons d'action autres que la corbeille, par action, en carte partielle (texte brut : le nom du fichier est ajouté). Par défaut : `cancel` = « Annuler l'envoi ».",
+        "Noms accessibles des boutons d'action autres que la corbeille, par action, en carte partielle (texte brut : le nom du fichier est ajouté). Par défaut : `cancel` = « Annuler l'envoi », `retry` = « Réessayer l'envoi ».",
       table: {
         type: { summary: 'Partial<UiFileUploadItemActionLabels>' },
         defaultValue: { summary: '{}' },
@@ -150,6 +156,12 @@ const meta: Meta<UiFileUploadItem> = {
         "La corbeille a été activée : l'application retire le fichier (rien n'est encore retiré).",
       table: { type: { summary: 'UiUploadFile' } },
     },
+    retryRequest: {
+      control: false,
+      description:
+        "Le bouton « Réessayer » d'un fichier en échec a été activé (`retryable`) : l'application relance l'envoi.",
+      table: { type: { summary: 'UiUploadFile' } },
+    },
     cancelRequest: {
       control: false,
       description:
@@ -203,6 +215,14 @@ export const UploadingWithoutProgress: Story = {
 /** Échec : icône + message d'erreur, styles d'erreur via tokens. */
 export const ErrorState: Story = {
   args: { file: sample('archive.zip', 52_000_000, 'error', { error: 'Fichier trop volumineux' }) },
+};
+
+/** Échec d'envoi avec « Réessayer » (`retryable` → `retryRequest`), à côté de la corbeille. */
+export const Retryable: Story = {
+  args: {
+    retryable: true,
+    file: sample('releve-bancaire.pdf', 2_097_152, 'error', { error: 'Erreur réseau' }),
+  },
 };
 
 /**

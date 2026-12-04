@@ -43,6 +43,17 @@
     </button>
   }
 
+  @if (showRetry()) {
+    <button
+      type="button"
+      class="ui-file-upload-item-action _retry"
+      [attr.aria-label]="actionAriaLabels().retry"
+      (click)="onRetry()"
+    >
+      <ui-icon [name]="resolvedIcons().retry" [size]="iconSize()" />
+    </button>
+  }
+
   @if (showRemove()) {
     <button
       type="button"

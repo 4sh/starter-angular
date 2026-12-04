@@ -281,6 +281,53 @@ export class UiFileUpload {
   }
 
   /**
+   * Uploads a failed file again, without picking it anew: the queue still holds its `File`.
+   * A failed file takes no room, so `fileLimit` and `maxTotalSize` are checked again (a refusal
+   * keeps it failed, with its message). Ignores a file the queue does not hold or that has not
+   * failed. Without `url` or `customUpload`, the file goes back to pending.
+   */
+  retry(target: UiUploadFile): void {
+    const file = this.queue().find((f) => f.id === target.id);
+    if (!file || file.status !== 'error' || this.disabled()) return;
+
+    const others = this.queue().filter((f) => f.id !== file.id && f.status !== 'error');
+    const limit = this.fileLimit();
+    const maxTotal = this.maxTotalSize();
+    let refusal: Pick<UiUploadErrorEvent, 'reason' | 'message'> | null = null;
+    if (limit != null && this.currentCount() + others.length >= limit) {
+      refusal = { reason: 'limit', message: formatLabel(this.limitReachedMessage(), limit) };
+    } else if (
+      maxTotal != null &&
+      this.currentTotalSize() + totalSize(others) + file.size > maxTotal
+    ) {
+      const max = formatFileSize(maxTotal, this.sizeUnit());
+      refusal = {
+        reason: 'total-size',
+        message: formatLabel(this.totalSizeExceededMessage(), file.name, max),
+      };
+    }
+    if (refusal) {
+      this.messages.set([refusal.message]);
+      this.uploadError.emit({ file, ...refusal });
+      return;
+    }
+
+    const retried: UiLocalUploadFile = {
+      ...file,
+      status: 'pending',
+      progress: 0,
+      error: undefined,
+    };
+    this.queue.update((files) => files.map((f) => (f.id === file.id ? retried : f)));
+    this.messages.set([]);
+    this.filesChange.emit(this.queue());
+
+    const endpoint = this.url();
+    if (this.customUpload()) this.emitCustomUpload([retried]);
+    else if (endpoint) this.xhrUpload(retried, endpoint);
+  }
+
+  /**
    * Removes a queued file (aborts its upload, revokes its preview). A file the queue does not
    * hold (already handed over, or one of the app's) is ignored: the app removes those.
    */

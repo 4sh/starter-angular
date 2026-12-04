@@ -45,6 +45,8 @@ export interface UiFileUploadItemIcons {
   remove: string;
   /** Cancel button, while the file is checked or uploaded. */
   cancel: string;
+  /** Retry button, on a failed file. */
+  retry: string;
 }
 
 /** Default icons of a file row. */
@@ -52,6 +54,7 @@ export const UI_FILE_UPLOAD_ITEM_ICONS: UiFileUploadItemIcons = {
   error: 'triangle-exclamation',
   remove: 'trash',
   cancel: 'xmark',
+  retry: 'rotate-right',
 };
 
 /**
@@ -61,11 +64,14 @@ export const UI_FILE_UPLOAD_ITEM_ICONS: UiFileUploadItemIcons = {
 export interface UiFileUploadItemActionLabels {
   /** Cancel button, while the file is checked or uploaded. */
   cancel: string;
+  /** Retry button, on a failed file. */
+  retry: string;
 }
 
 /** Default accessible names of a row's action buttons. */
 export const UI_FILE_UPLOAD_ITEM_ACTION_LABELS: UiFileUploadItemActionLabels = {
   cancel: "Annuler l'envoi",
+  retry: "Réessayer l'envoi",
 };
 
 /** A file picked in the browser (selector, drop or `add()`): it always carries its `File`. */

@@ -110,7 +110,8 @@ onRemove(file: UiUploadFile): void {
   interrompt l'envoi intégré). `[cancelable]="false"` garde la corbeille, qui émet
   `removeRequest`.
 - **Échecs** : un fichier en échec reste dans la file jusqu'à ce qu'on le retire
-  (`remove()`, `clear()`). `remove()` ignore un fichier que la file ne détient pas.
+  (`remove()`, `clear()`) ou qu'on le relance (`retry()`, voir plus bas). `remove()` et
+  `retry()` ignorent un fichier que la file ne détient pas.
 - **Limites** : `fileLimit` et `maxTotalSize` comptent les fichiers déjà détenus par
   l'application (`currentCount`, `currentTotalSize`) plus la file d'attente, échecs exclus.
   `maxFileSize` reste par fichier.
@@ -161,6 +162,20 @@ sur `fetch` (le défaut d'Angular 22), qui ne mesure pas l'envoi. Passez alors `
 à faux sur la liste.
 
 <Canvas of={FileUploadStories.CustomUpload} />
+
+## Réessayer un envoi
+
+Un fichier dont l'envoi a échoué reste dans la file avec son `File`. `retry(file)` le renvoie
+sans le faire choisir de nouveau : XHR intégré, ou nouvel `uploadHandler` en `customUpload`.
+Un échec ne prend aucune place : `fileLimit` et `maxTotalSize` sont vérifiés de nouveau, et un
+refus le laisse en échec avec son message. La liste propose le bouton avec `retryable` et
+émet `retryRequest`, que l'application relie à `retry()`.
+
+```html
+<ui-file-upload-list [files]="files()" [retryable]="true" (retryRequest)="upload().retry($event)" … />
+```
+
+<Canvas of={FileUploadStories.RetryFailedUpload} />
 
 ## Image Preview
 

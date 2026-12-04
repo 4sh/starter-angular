@@ -58,6 +58,11 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ### Added
 
+- **`ui-file-upload` : réessayer un envoi en échec** (FSHSP-285). `retry(file)` renvoie un
+  fichier de la file sans le faire choisir de nouveau (XHR intégré, ou nouvel `uploadHandler`) ;
+  `fileLimit` et `maxTotalSize` sont vérifiés de nouveau. Sur la liste et la ligne,
+  `retryable` (faux par défaut) ajoute « Réessayer » aux fichiers en échec et émet
+  `retryRequest`.
 - **`ui-file-upload`, `-list` et `-item` : `sizeUnit`** (FSHSP-283). `octet` affiche les tailles
   en o, Ko, Mo ; `byte` (par défaut, rien ne change) en B, KB, MB. La valeur reste la même, en
   base 1024. Sur la zone, l'unité vaut pour le message de refus de `maxTotalSize`.

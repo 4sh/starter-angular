@@ -500,6 +500,50 @@ export const CustomUpload: Story = {
 };
 
 /**
+ * Réessayer — un envoi échoue (ici, le premier essai de chaque fichier) : la ligne propose
+ * « Réessayer » (`retryable`), et l'application relance l'envoi avec `retry()`, sans faire
+ * choisir le fichier de nouveau.
+ */
+export const RetryFailedUpload: Story = {
+  render: (args) => {
+    const failedOnce = new Set<string>();
+    return {
+      props: {
+        ...args,
+        ...listHelpers,
+        done: [],
+        onUploadHandler: (event: UiUploadHandlerEvent) => {
+          const retried = event.files.filter((f) => failedOnce.has(f.id));
+          for (const file of event.files.filter((f) => !failedOnce.has(f.id))) {
+            failedOnce.add(file.id);
+            event.setProgress(file, 35);
+            setTimeout(() => event.markError(file, 'Erreur réseau'), 700);
+          }
+          if (retried.length) simulateUpload({ ...event, files: retried });
+        },
+      },
+      template: `
+        <div style="width: 460px; max-width: 90vw; display: flex; flex-direction: column; gap: 12px">
+          <ui-file-upload #up
+            mode="drag" [multiple]="true" [customUpload]="true" [auto]="true"
+            [showControls]="false"
+            hint="Le premier envoi de chaque fichier échoue"
+            ariaLabel="Téléverser des pièces"
+            (uploadHandler)="onUploadHandler($event)"
+            (uploaded)="done = merge(done, $event.files)"
+          />
+          <ui-file-upload-list [files]="merge(done, up.files())" [retryable]="true"
+            (retryRequest)="up.retry($event)"
+            (removeRequest)="done = without(done, $event); up.remove($event)"
+            (cancelRequest)="up.remove($event)" />
+        </div>
+      `,
+    };
+  },
+  args: {},
+};
+
+/**
  * Image Preview — aperçu en grille avec vignettes + nom / taille, dessiné par l'application à
  * partir de la file d'attente (`files()`, aperçus révoqués par la zone). Au survol d'une image,
  * le bouton de suppression apparaît.

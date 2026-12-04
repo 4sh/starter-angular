@@ -21,6 +21,8 @@ file d'attente). Elle empile une ligne
 - Pendant une vérification ou un envoi, une croix remplace la corbeille et émet
   `cancelRequest` (`cancelable`, vrai par défaut). Pour un fichier de la file de la zone,
   reliez-la à `remove()`.
+- Avec `retryable`, chaque fichier en échec propose « Réessayer » et émet `retryRequest` :
+  pour un fichier de la file de la zone, reliez-le à `retry()`.
 - `icons` et `actionLabels` règlent les icônes et les noms accessibles des boutons des lignes
   (cartes partielles).
 - `showProgress` à faux retire le pourcentage et la barre des envois en cours, quand
