@@ -18,6 +18,9 @@ file d'attente). Elle empile une ligne
   seulement : un envoi en cours ou en échec n'a rien à ouvrir.
 - `showTotal` affiche le nombre de fichiers et leur taille totale, **échecs exclus** — le même
   périmètre que le plafond `maxTotalSize` de la zone.
+- `showProgress` à faux retire le pourcentage et la barre des envois en cours, quand
+  l'application ne connaît pas leur progression (voir
+  [ui-file-upload-item](?path=/docs/components-ui-forms-ui-file-upload-item--docs)).
 - `fileActionsTemplate` ajoute des actions à côté de la corbeille de chaque ligne (contexte :
   le fichier, `removeRequest`, `openRequest`).
 - `storedUploadFile()` transforme une pièce du serveur (`UiStoredFile`) en ligne.

@@ -27,6 +27,17 @@ Le contenu projeté dans la ligne s'insère à côté de la corbeille, pour d'au
 ## États
 
 <Canvas of={ItemStories.Uploading} />
+
+### Sans progression connue
+
+Une application ne connaît pas toujours la progression d'un envoi. Depuis Angular 22,
+`HttpClient` passe par `fetch`, qui ne mesure pas l'envoi : `reportUploadProgress` lève l'erreur
+NG02824 tant que l'application n'a pas ajouté `withXhr()` à `provideHttpClient()`. Sans
+`setProgress()`, la ligne afficherait « 0 % » et une barre vide jusqu'à la fin de l'envoi.
+`showProgress` à faux retire le pourcentage et la barre ; le spinner, le nom et la taille restent.
+
+<Canvas of={ItemStories.UploadingWithoutProgress} />
+
 <Canvas of={ItemStories.ErrorState} />
 <Canvas of={ItemStories.ImageThumbnail} />
 <Canvas of={ItemStories.Small} />
@@ -52,7 +63,7 @@ Le contenu projeté dans la ligne s'insère à côté de la corbeille, pour d'au
     </tr>
     <tr>
       <td><strong>Progression</strong></td>
-      <td>Barre <code>role="progressbar"</code> (<code>aria-valuenow</code>/<code>min</code>/<code>max</code>) ; <code>ui-spinner</code> en région <code>status</code>.</td>
+      <td>Barre <code>role="progressbar"</code> (<code>aria-valuenow</code>/<code>min</code>/<code>max</code>) ; <code>ui-spinner</code> en région <code>status</code>. Avec <code>showProgress</code> à faux, la barre n'est pas rendue et le spinner garde son nom (<code>uploadingLabel</code>).</td>
     </tr>
     <tr>
       <td><strong>Vignette</strong></td>

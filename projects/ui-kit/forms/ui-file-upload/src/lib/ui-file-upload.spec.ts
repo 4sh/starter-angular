@@ -59,6 +59,7 @@ class UploadHost {
       [files]="files()"
       [openable]="true"
       [showTotal]="true"
+      [showProgress]="showProgress()"
       [fileActionsTemplate]="actions"
       (openRequest)="opened.push($event)"
       (removeRequest)="removed.push($event)"
@@ -69,6 +70,7 @@ class UploadHost {
 })
 class ListHost {
   readonly files = signal<UiUploadFile[]>([]);
+  readonly showProgress = signal(true);
   readonly opened: UiUploadFile[] = [];
   readonly removed: UiUploadFile[] = [];
 }
@@ -267,6 +269,21 @@ describe('UiFileUploadList — the app list (FSHSP-274)', () => {
     const { fixture } = await setupList([storedUploadFile(CONTRACT), uploading, failed]);
     const total = query(fixture, '.ui-file-upload-list-total')[0];
     expect(total.textContent?.trim()).toBe('2 fichiers · 240 B');
+  });
+
+  it('shows an upload percentage and progress bar by default', async () => {
+    const { fixture } = await setupList([uploading]);
+    expect(query(fixture, '.ui-file-upload-item-meta')[0].textContent?.trim()).toBe('40 B · 30 %');
+    expect(query(fixture, '[role="progressbar"]')).toHaveLength(1);
+  });
+
+  it('hides them with showProgress off, keeping the spinner and the size (FSHSP-278)', async () => {
+    const { fixture, host } = await setupList([uploading]);
+    host.showProgress.set(false);
+    await flush(fixture);
+    expect(query(fixture, '.ui-file-upload-item-meta')[0].textContent?.trim()).toBe('40 B');
+    expect(query(fixture, '[role="progressbar"]')).toHaveLength(0);
+    expect(query(fixture, 'ui-spinner')).toHaveLength(1);
   });
 
   it('emits removeRequest with the file, and renders the row actions', async () => {

@@ -70,6 +70,12 @@ const meta: Meta<UiFileUploadList> = {
         'Rend cliquable le nom de chaque fichier envoyé ou enregistré (`completed`) : il émet `openRequest`. Jamais sur un envoi en cours ou en échec.',
       table: { type: { summary: 'boolean' }, defaultValue: { summary: 'false' } },
     },
+    showProgress: {
+      control: { type: 'boolean' },
+      description:
+        "Affiche le pourcentage et la barre de progression des envois en cours. À désactiver quand l'application ne connaît pas la progression : les lignes gardent leur spinner et leur taille.",
+      table: { type: { summary: 'boolean' }, defaultValue: { summary: 'true' } },
+    },
     showTotal: {
       control: { type: 'boolean' },
       description:
@@ -79,7 +85,7 @@ const meta: Meta<UiFileUploadList> = {
     fileActionsTemplate: {
       control: false,
       description:
-        'Actions supplémentaires sur chaque ligne, à côté de la corbeille (contexte : `{ $implicit: UiUploadFile, remove, open }`).',
+        'Actions supplémentaires sur chaque ligne, à côté de la corbeille (contexte : `{ $implicit: UiUploadFile, removeRequest, openRequest }`).',
       table: { type: { summary: 'TemplateRef<unknown>' }, defaultValue: { summary: 'undefined' } },
     },
     ariaLabel: {

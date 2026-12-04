@@ -45,6 +45,10 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ### Added
 
+- **`ui-file-upload-list` et `ui-file-upload-item` : `showProgress`** (FSHSP-278). À faux, un
+  envoi en cours garde son spinner, son nom et sa taille, sans « N % » ni barre de
+  progression. Pour les applications qui ne connaissent pas la progression : `HttpClient` sur
+  `fetch` (le défaut d'Angular 22) ne mesure pas l'envoi. Vrai par défaut, rien ne change.
 - **`@4sh/ui-kit/overlay` : `renderInBody()`** (FSHSP-272). Rend le template d'une surcouche à
   la fin du `<body>` tout en le gardant lié au composant qui l'appelle ; `inPlace()` le rend
   sur place (`contained`, rendu serveur).

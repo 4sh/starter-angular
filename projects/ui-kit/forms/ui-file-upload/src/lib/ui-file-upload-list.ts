@@ -30,6 +30,8 @@ export class UiFileUploadList {
   removable = input(true, { transform: booleanAttribute });
   /** Makes the name of each sent or stored file (`completed`) a button emitting `openRequest`. */
   openable = input(false, { transform: booleanAttribute });
+  /** Whether uploading rows show their percentage and progress bar (off when the app has no progress to report). */
+  showProgress = input(true, { transform: booleanAttribute });
   /** Show the file count and total size under the list, failed files left out. */
   showTotal = input(false, { transform: booleanAttribute });
   /** Extra actions on each row, next to its remove button (context: `{ $implicit: UiUploadFile, removeRequest, openRequest }`). */

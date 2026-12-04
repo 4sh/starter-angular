@@ -149,6 +149,10 @@ et en définissant un gestionnaire personnalisé (`uploadHandler`). Le gestionna
 reçoit les fichiers en attente et des callbacks (`setProgress` / `markUploaded` /
 `markError`) pour piloter l'état.
 
+Sans `setProgress()`, la progression reste à 0 : c'est le cas d'un envoi par `HttpClient`
+sur `fetch` (le défaut d'Angular 22), qui ne mesure pas l'envoi. Passez alors `showProgress`
+à faux sur la liste.
+
 <Canvas of={FileUploadStories.CustomUpload} />
 
 ## Image Preview

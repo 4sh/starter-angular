@@ -15,7 +15,7 @@ export type UiFileUploadItemSize = 'default' | 'small';
  * pending, uploading or failed has nothing to open yet. Outputs are requests: the row removes or
  * opens nothing itself, the app does. Content projected into the row lands next
  * to the remove button, for extra actions. While the file is uploading it swaps the leading icon
- * for a `ui-spinner` and reveals a slim progress bar.
+ * for a `ui-spinner` and reveals a slim progress bar (`showProgress`).
  *
  * Mirrors the Figma file-row component.
  */
@@ -36,6 +36,12 @@ export class UiFileUploadItem {
   removable = input(true, { transform: booleanAttribute });
   /** Makes the file name a button emitting `openRequest` — only once the file is sent or stored (`completed`). */
   openable = input(false, { transform: booleanAttribute });
+  /**
+   * Whether an uploading row shows its percentage and progress bar. Turn it off when the app
+   * cannot report progress (e.g. `HttpClient` on `fetch`, Angular's default since v22, which
+   * measures no upload progress): the row keeps its spinner and size.
+   */
+  showProgress = input(true, { transform: booleanAttribute });
   /** Accessible name of the file name button (`openable`) — `{0}` is the file name. */
   openLabel = input<string>('Ouvrir {0}');
   /** Accessible name of the remove button (raw text — the file name is appended in the template). */
@@ -78,6 +84,9 @@ export class UiFileUploadItem {
   /** @ignore Uploading in progress → show the spinner + progress bar. */
   protected readonly isUploading = computed(() => this.file().status === 'uploading');
 
+  /** @ignore Uploading and showing its progress (`showProgress`) → percentage + progress bar. */
+  protected readonly showsProgress = computed(() => this.isUploading() && this.showProgress());
+
   /** @ignore Error state → surface the message + error styling. */
   protected readonly isError = computed(() => this.file().status === 'error');
 
@@ -88,7 +97,7 @@ export class UiFileUploadItem {
   protected readonly infoLabel = computed(() => {
     const f = this.file();
     if (f.status === 'error') return f.error ?? this.failedLabel();
-    if (f.status === 'uploading') return `${this.sizeLabel()} · ${Math.round(f.progress)} %`;
+    if (this.showsProgress()) return `${this.sizeLabel()} · ${Math.round(f.progress)} %`;
     return this.sizeLabel();
   });
 

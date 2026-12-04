@@ -59,6 +59,12 @@ const meta: Meta<UiFileUploadItem> = {
         "Rend le nom du fichier cliquable : il émet `openRequest`. Seulement sur un fichier envoyé ou enregistré (`completed`), jamais en cours d'envoi ou en échec.",
       table: { type: { summary: 'boolean' }, defaultValue: { summary: 'false' } },
     },
+    showProgress: {
+      control: { type: 'boolean' },
+      description:
+        "Affiche le pourcentage et la barre de progression d'un envoi en cours. À désactiver quand l'application ne connaît pas la progression : la ligne garde son spinner et sa taille.",
+      table: { type: { summary: 'boolean' }, defaultValue: { summary: 'true' } },
+    },
     openLabel: {
       control: false,
       description: 'Nom accessible du nom cliquable (`openable`), où `{0}` est le nom du fichier.',
@@ -112,6 +118,17 @@ export const Small: Story = { args: { size: 'small', file: sample('note.txt', 40
 /** Pendant le téléversement : le marqueur bascule sur `ui-spinner` + barre de progression. */
 export const Uploading: Story = {
   args: { file: sample('video-demo.mp4', 18_400_000, 'uploading', { progress: 62 }) },
+};
+
+/**
+ * Envoi en cours sans progression connue (`showProgress` à faux) : spinner, nom et taille, sans
+ * pourcentage ni barre.
+ */
+export const UploadingWithoutProgress: Story = {
+  args: {
+    showProgress: false,
+    file: sample('video-demo.mp4', 18_400_000, 'uploading', { progress: 0 }),
+  },
 };
 
 /** Échec : icône + message d'erreur, styles d'erreur via tokens. */
