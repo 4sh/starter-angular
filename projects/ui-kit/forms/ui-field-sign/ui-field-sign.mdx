@@ -6,14 +6,14 @@ import { ConfigTable } from '../../../../storybook/blocks/config-table';
 
 # ui-field-sign
 
-**Handwritten signature** field built on the
-[`ui-field`](?path=/docs/components-ui-forms-ui-field--docs) shell (label + box + helper).
-**The field box is the drawing area**: finger, stylus or mouse.
+Champ de **signature manuscrite** bâti sur le shell
+[`ui-field`](?path=/docs/components-ui-forms-ui-field--docs) (libellé + boîte + helper).
+**La boîte du champ est la zone de tracé** : au doigt, au stylet ou à la souris.
 
-Model value = a data URL (`image/png` or `image/svg+xml`, per `format`), or `null` while
-nothing is signed — so `required` works as is.
+Valeur modèle = une data URL (`image/png` ou `image/svg+xml`, selon `format`), ou `null`
+tant que rien n'est signé — `required` fonctionne donc tel quel.
 
-Standalone, `[(ngModel)]`, reactive forms or Signal Forms (`ControlValueAccessor` via
+Autonome, `[(ngModel)]`, reactive forms ou Signal Forms (`ControlValueAccessor` via
 `BaseFormField`).
 
 <Canvas of={SignStories.WithHelper} />
@@ -23,80 +23,85 @@ Standalone, `[(ngModel)]`, reactive forms or Signal Forms (`ControlValueAccessor
 <ArgTypes of={SignStories} />
 
 ```html
-<ui-field-sign label="Customer signature" required [(ngModel)]="signature" />
+<ui-field-sign label="Signature du client" required [(ngModel)]="signature" />
 ```
 
-## Value
+## Valeur
 
-The value is emitted **when each stroke ends** (the pointer is released), then on every
-clear or undo — never while drawing: a form bound to an autosave would otherwise receive one
-image per pointer move.
+La valeur est émise **à la fin de chaque trait** (au relâchement du pointeur), puis à chaque
+effacement ou annulation — jamais pendant le tracé : un formulaire branché sur une sauvegarde
+automatique recevrait sinon une image par mouvement de pointeur.
 
-`format="png"` (default) exports an image twice as dense as the drawing frame, the same on
-every device; `format="svg"` exports a vector path, lighter and sharp at any scale. Where the
-browser cannot produce the PNG — no 2D canvas, or a canvas it refuses to read back — the field
-emits the SVG instead rather than nothing: check the MIME type of the data URL, not `format`.
+`format="png"` (par défaut) exporte une image deux fois plus dense que le cadre de la
+signature, la même sur tous les appareils ; `format="svg"` exporte un tracé vectoriel, plus
+léger et net à toute échelle. Là où le navigateur ne peut pas produire le PNG — pas de canvas
+2D, ou un canvas qu'il refuse de relire — le champ émet le SVG plutôt que rien : vérifiez le
+type MIME de la data URL, pas `format`.
 
 <Canvas of={SignStories.Svg} />
 
-### Two inks: screen and export
+### Deux encres : l'écran et l'export
 
-On screen the ink follows the tokens (`--form-high-content-default`), dark theme included.
-The export is painted with **`exportColor`** (`black` by default) on a **transparent
-background**: a signature drawn in dark mode would otherwise come out white, unreadable on
-the PDF it is meant for.
+À l'écran, l'encre suit les jetons (`--form-high-content-default`), thème sombre compris.
+L'export, lui, est peint avec **`exportColor`** (`black` par défaut) sur **fond transparent** :
+une signature tracée en thème sombre sortirait sinon en blanc, illisible sur le PDF auquel
+elle est destinée.
 
-`exportColor` takes any CSS colour, **a design token included**: it is resolved to `rgb()`
-where the field sits before being written into the image, since a `var()` inside an exported
-SVG resolves to nothing and the stroke would not be painted at all. A value that is not a
-colour, or a token that does not resolve, falls back to `black` (with a warning in
-development).
+`exportColor` accepte n'importe quelle couleur CSS, **jeton de design compris** : elle est
+résolue en `rgb()` là où se trouve le champ avant d'être écrite dans l'image, car un `var()`
+dans un SVG exporté ne se résout plus et le trait ne serait pas peint du tout. Une valeur qui
+n'est pas une couleur, ou un jeton qui ne se résout pas, retombe sur `black` (avec un
+avertissement en développement).
 
-Pick a value that **does not change with the theme**: it is resolved at export time, so a
-semantic token that flips in dark mode would flip the exported ink with it — the very trap the
-two inks are there to avoid.
+Choisissez une valeur qui **ne change pas avec le thème** : elle est résolue au moment de
+l'export, si bien qu'un jeton sémantique qui s'inverse en thème sombre inverserait l'encre
+exportée avec lui — le piège même que les deux encres évitent.
 
 ```html
 <ui-field-sign label="Signature" exportColor="var(--app-signature-ink)" [(ngModel)]="signature" />
 ```
 
-### What is on screen is what is exported
+### Ce qui est à l'écran est ce qui est exporté
 
-The box at the **first stroke** becomes the signature's region; the exported frame is that
-region **grown to every stroke**. When the box changes size afterwards — a phone rotated
-halfway through — the frame is refitted into it (scaled, centred), and a stroke drawn in the
-room this leaves around it grows the frame instead of falling outside the value. A pointer
-dragged past the edge draws along it: nothing drawn can be invisible, nothing visible can be
-lost. Clearing the field releases the region; the next stroke takes the box as it is then.
+La boîte au **premier trait** devient la zone de la signature ; le cadre exporté est cette
+zone **agrandie à chaque trait**. Quand la boîte change de taille ensuite — un téléphone
+tourné en cours de signature — le cadre y est réajusté (mis à l'échelle, centré), et un trait
+tracé dans la place libérée autour agrandit le cadre au lieu de sortir de la valeur. Un
+pointeur qui dépasse le bord trace le long de celui-ci : rien de tracé ne peut être invisible,
+rien de visible ne peut être perdu. Effacer le champ libère la zone ; le trait suivant prend
+la boîte telle qu'elle est alors.
 
-### Value written by the form
+### Valeur écrite par le formulaire
 
-The field accepts an **image data URL** — what it emits itself (`png`, `jpeg`, `webp` or
-`svg+xml`). Anything else, a remote URL in particular, is ignored with a warning in
-development: drawn on a canvas it would make the PNG export throw, and carried into an SVG
-export it would be fetched by whatever renders that file later. Convert a stored signature
-to a data URL before handing it to the field.
+Le champ accepte une **data URL d'image** — ce qu'il émet lui-même (`png`, `jpeg`, `webp` ou
+`svg+xml`). Tout le reste, une URL distante en particulier, est ignoré avec un avertissement
+en développement : tracée sur un canvas, elle ferait échouer l'export PNG, et reprise dans un
+export SVG, elle serait téléchargée par ce qui affichera ce fichier plus tard. Convertissez
+une signature stockée en data URL avant de la confier au champ.
 
-The value is shown in the box and stays **under** new strokes until cleared. On screen it is
-redrawn as a silhouette in the current ink, so that a black signature stays legible on a dark
-field; it is fitted to the frame, keeping its proportions. In PNG, a stroke drawn before the
-previous signature has loaded is held until it has: the export never drops it.
+La valeur s'affiche dans la boîte et reste **sous** les nouveaux traits jusqu'à un effacement.
+À l'écran, elle est redessinée en silhouette dans l'encre courante, pour qu'une signature
+noire reste lisible sur un champ sombre ; elle est ajustée au cadre en gardant ses
+proportions. En PNG, un trait tracé avant le chargement de la signature précédente est retenu
+jusqu'à ce qu'elle soit chargée : l'export ne le perd jamais.
 
-An SVG value **this field exported** is read back when it is signed over: its strokes are
-copied next to the new ones, so the value grows by the new strokes only, edit after edit.
-Any other image — a PNG, someone else's SVG, one of ours edited by hand, or one whose ink
-reaches outside its own frame — is kept as an `<image>` underneath, as it is.
+Une valeur SVG **exportée par ce champ** est relue quand on signe par-dessus : ses traits sont
+recopiés à côté des nouveaux, si bien que la valeur ne grandit que des nouveaux traits,
+modification après modification. Toute autre image — un PNG, le SVG de quelqu'un d'autre, un
+des nôtres retouché à la main, ou un dont l'encre déborde de son propre cadre — est conservée
+telle quelle en `<image>` en dessous.
 
-An image that cannot be loaded is shown as **unreadable**: `unreadableLabel` in the box and
-announced as its state, the field in error, the clear button enabled — and **`imageError`** is
-emitted. It stays the field's value: an image this browser cannot decode may be a valid
-signature elsewhere, so the field never drops it on its own. The person decides — clearing it
-(undoable), or signing over it, which replaces it (undoing those strokes brings it back).
+Une image qui ne peut pas être chargée est affichée comme **illisible** : `unreadableLabel`
+dans la boîte et annoncé comme son état, le champ en erreur, le bouton d'effacement actif — et
+**`imageError`** est émis. Elle reste la valeur du champ : une image que ce navigateur ne sait
+pas décoder peut être une signature valide ailleurs, le champ ne la retire donc jamais de
+lui-même. La personne décide — en l'effaçant (annulable), ou en signant par-dessus, ce qui la
+remplace (annuler ces traits la fait revenir).
 
-The field shows the error, but it **does not invalidate the control**: a value is there, so
-`required` passes and the form can be submitted. To block the submission, flag the control
-from `imageError` — the error goes away with the next value, when the person clears or signs
-again:
+Le champ affiche l'erreur, mais **n'invalide pas le contrôle** : une valeur est présente,
+`required` passe donc et le formulaire peut être soumis. Pour bloquer la soumission, marquez
+le contrôle depuis `imageError` — l'erreur disparaît avec la valeur suivante, quand la
+personne efface ou signe à nouveau :
 
 ```html
 <ui-field-sign
@@ -106,58 +111,62 @@ again:
 />
 ```
 
-`setErrors` lasts until the control is validated again (`updateValueAndValidity()`,
-`enable()`, `setValidators()`): call it again after those, or keep the state in a validator of
-your own. With `[(ngModel)]` or Signal Forms, hold it in the host (a signal set by
-`imageError`) and check it before submitting.
+`setErrors` tient jusqu'à la prochaine validation du contrôle (`updateValueAndValidity()`,
+`enable()`, `setValidators()`) : rappelez-le après celles-ci, ou gardez l'état dans un
+validateur à vous. Avec `[(ngModel)]` ou Signal Forms, gardez-le dans l'hôte (un signal
+alimenté par `imageError`) et vérifiez-le avant la soumission.
 
-The field does not sanitize what it receives, nor what it emits: it is not a security
-boundary. Treat the value as untrusted on the server — check its MIME type and size, and
-rasterise an SVG before embedding it in a document.
+Le champ n'assainit ni ce qu'il reçoit, ni ce qu'il émet : ce n'est pas une barrière de
+sécurité. Traitez la valeur comme non fiable côté serveur — vérifiez son type MIME et sa
+taille, et rastérisez un SVG avant de l'intégrer dans un document.
 
 <Canvas of={SignStories.WithValue} />
 
-## Clear, undo
+## Effacer, annuler
 
-- The clear button (`clearable`, enabled once the area is signed) empties the field and hands
-  focus back to the drawing area. It is laid over the top-right corner of the area rather than
-  in a column beside it: the area keeps the full width of the box, and the hint and the
-  signature centre on it.
-- `clear()` and `undo()` are public, for a "Start again" or "Undo" button owned by the host.
-  `undo()` removes the last stroke drawn in the field, and with none left brings back what the
-  last `clear()` removed. A signature received from the form is not a stroke: only `clear()`
-  removes it. With no stroke left over it, it is emitted again **word for word** — not
-  re-exported, which would change the value under a dirty check.
-- On the keyboard, on the drawing area: `Backspace` or `Ctrl`+`Z` (`⌘`+`Z`) undo the last
-  stroke, `Delete` clears — undoable too.
+- Le bouton d'effacement (`clearable`, actif dès que la zone est signée) vide le champ et rend
+  le focus à la zone de tracé. Il est posé sur le coin supérieur droit de la zone plutôt que
+  dans une colonne à côté : la zone garde toute la largeur de la boîte, et l'invite comme la
+  signature se centrent dessus.
+- `clear()` et `undo()` sont publics, pour un bouton « Recommencer » ou « Annuler » posé par
+  l'hôte. `undo()` retire le dernier trait tracé dans le champ, et, quand il n'en reste plus,
+  fait revenir ce que le dernier `clear()` a retiré. Une signature reçue du formulaire n'est
+  pas un trait : seul `clear()` la retire. Sans trait restant par-dessus, elle est réémise
+  **à l'identique** — pas réexportée, ce qui changerait la valeur sous un contrôle de
+  modification.
+- Au clavier, sur la zone de tracé : `Retour arrière` ou `Ctrl`+`Z` (`⌘`+`Z`) annulent le
+  dernier trait, `Suppr` efface — de façon annulable, elle aussi.
 
 ```html
 <ui-field-sign #sign label="Signature" [clearable]="false" [(ngModel)]="signature" />
-<ui-button label="Undo last stroke" level="low" (buttonClick)="sign.undo()" />
+<ui-button label="Annuler le dernier trait" level="low" (buttonClick)="sign.undo()" />
 ```
 
-## Drawing
+## Tracé
 
-- Strokes are **smoothed** (quadratic curves between segment midpoints) and follow the device
-  at its own rate (`getCoalescedEvents`), not the screen's. A tap — even with a few moves on
-  the spot — is exported as a dot every renderer paints.
-- `touch-action: none` on the area while it can be signed: **the page does not scroll**
-  under the finger while signing (a `readonly` or `disabled` signature lets it scroll), and the pointer is captured until released, even when it leaves the box. A lost
-  capture ends the stroke like a release.
-- A second finger put down during a stroke is ignored, and so is any button but the main one
-  (right-click, stylus eraser).
-- The area is redrawn on every resize, at the screen's density; a resize during a stroke is
-  applied once it ends.
-- A stroke stays half the ink width inside the edge: drawn along it, its cap still fits the
-  frame, which does not grow — nor a previous signature shrink — edit after edit.
-- Disabled or made read-only during a stroke, the field drops that stroke rather than commit
-  it.
+- Le tracé est **lissé** (courbes quadratiques entre les milieux des segments) et suit
+  l'appareil à sa fréquence propre (`getCoalescedEvents`), pas à celle de l'écran. Un appui
+  bref — même avec quelques mouvements sur place — est exporté comme un point que tous les
+  moteurs de rendu affichent.
+- `touch-action: none` sur la zone tant qu'elle peut être signée : **la page ne défile pas**
+  sous le doigt pendant la signature (une signature `readonly` ou `disabled` la laisse
+  défiler), et le pointeur est capturé jusqu'au relâchement, même s'il sort de la boîte. Une
+  capture perdue termine le trait comme un relâchement.
+- Un second doigt posé pendant un trait est ignoré, tout comme tout bouton autre que le
+  principal (clic droit, gomme du stylet).
+- La zone est redessinée à chaque redimensionnement, à la densité de l'écran ; un
+  redimensionnement pendant un trait est appliqué une fois le trait terminé.
+- Un trait reste à une demi-épaisseur d'encre du bord : tracé le long de celui-ci, son
+  extrémité tient encore dans le cadre, qui ne grandit pas — ni une signature précédente ne
+  rétrécit — modification après modification.
+- Désactivé ou passé en lecture seule pendant un trait, le champ abandonne ce trait plutôt que
+  de l'enregistrer.
 
-## Levels & states
+## Niveaux & états
 
-`level` (`default`/`success`/`error`) drives the border, `errorText` replaces the helper in
-error — the same contract as every field built on `ui-field`. In `readonly` the signature
-stays visible but can no longer change, and the clear button goes away.
+`level` (`default`/`success`/`error`) pilote la bordure, `errorText` remplace l'aide en erreur —
+même contrat que tous les champs bâtis sur `ui-field`. En `readonly` la signature reste
+visible mais ne se modifie plus, et le bouton d'effacement disparaît.
 
 <Canvas of={SignStories.Required} />
 <Canvas of={SignStories.Error} />
@@ -165,41 +174,41 @@ stays visible but can no longer change, and the clear button goes away.
 <Canvas of={SignStories.Disabled} />
 <Canvas of={SignStories.Small} />
 
-No `floatLabel`: the box is the drawing itself, there is no text value for a resting label to
-stand in for.
+Pas de `floatLabel` : la boîte est le tracé lui-même, aucune valeur textuelle qu'un libellé au
+repos viendrait remplacer.
 
-## Forms
+## Formulaires
 
-The field is a `ControlValueAccessor`: `required` / `Validators.required` reject `null`,
-`disable()` from the form stops the pen, `reset()` empties the box. A form writing back the
-value it just received (`control.setValue(control.value)`, a `patchValue` of the whole form)
-keeps the strokes — and their undo history — as they are.
+Le champ est un `ControlValueAccessor` : `required` / `Validators.required` rejettent `null`,
+`disable()` depuis le formulaire arrête le stylet, `reset()` vide la boîte. Un formulaire qui
+réécrit la valeur qu'il vient de recevoir (`control.setValue(control.value)`, un `patchValue`
+de tout le formulaire) garde les traits — et leur historique d'annulation — tels quels.
 
 <Canvas of={SignStories.TemplateDriven} />
 <Canvas of={SignStories.ReactiveForms} />
 <Canvas of={SignStories.SignalForms} />
 
-## Accessibility
+## Accessibilité
 
-- A handwritten signature is a **path-based** gesture: WCAG exempts it from keyboard
-  alternatives (2.1.1, path-dependent exception) and from simplified gestures (2.5.1,
-  essential gesture). The area is still a **tab stop**, so that clearing and undoing can be
-  reached from the keyboard.
-- The area is exposed as an image (`role="img"`), named by the `label` (or `ariaLabel`),
-  described by its state — the hint while empty, `signedLabel` once signed, `unreadableLabel`
-  for a value that cannot be loaded, followed by
-  `requiredLabel` when the field is `required` — then by the helper or error message.
-- The clear button carries `clearAriaLabel`.
-- Focus is visible on the box (the shell's `:focus-within` ring), from the pointer as from the
-  keyboard.
+- Une signature manuscrite est un geste **à tracé libre** : WCAG l'exempte des alternatives
+  clavier (2.1.1, exception « dépend du chemin ») et des gestes simplifiés (2.5.1, geste
+  essentiel). La zone reste pourtant un **arrêt de tabulation**, pour que l'effacement et
+  l'annulation soient atteignables au clavier.
+- La zone est exposée comme une image (`role="img"`), nommée par le `label` (ou `ariaLabel`),
+  décrite par son état — l'invite tant qu'elle est vide, `signedLabel` une fois signée,
+  `unreadableLabel` pour une valeur qui ne peut pas être chargée, suivi de `requiredLabel`
+  quand le champ est `required` — puis par le message d'aide ou d'erreur.
+- Le bouton d'effacement porte `clearAriaLabel`.
+- Le focus est visible sur la boîte (anneau `:focus-within` du shell), au pointeur comme au
+  clavier.
 
 ## Theming
 
-The box, label, helper and clear button come from the `ui-field` shell (`utils.field-*`
-mixins), configured by the shared
-[Forms](?path=/docs/components-configuration-forms--docs) group. The ink is set here: its
-screen colour and its width, read by the canvas on every paint. See also
-[how configuration works](?path=/docs/components-configuration--docs).
+La boîte, le libellé, le helper et le bouton d'effacement viennent du shell `ui-field` (mixins
+`utils.field-*`), configurés par le groupe partagé
+[Forms](?path=/docs/components-configuration-forms--docs). L'encre se règle ici : sa couleur à
+l'écran et son épaisseur, lues par le canvas à chaque rendu. Voir aussi le
+[fonctionnement de la configuration](?path=/docs/components-configuration--docs).
 
 <ConfigTable of="ui-field-sign" />
 <ConfigTable of="ui-field" />

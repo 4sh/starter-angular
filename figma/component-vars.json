@@ -12608,7 +12608,7 @@
       "height": {
         "$value": "{responsive.size.components.default}",
         "$type": "dimension",
-        "$description": "Height of the clear button, matched to a single-line field.",
+        "$description": "Hauteur du bouton d'effacement, calée sur une ligne de champ.",
         "$extensions": {
           "com.figma": {
             "resolvedType": "FLOAT",
@@ -12630,7 +12630,7 @@
       "height-small": {
         "$value": "{responsive.size.components.sm}",
         "$type": "dimension",
-        "$description": "Height of the clear button, `small` variant.",
+        "$description": "Hauteur du bouton d'effacement, variante `small`.",
         "$extensions": {
           "com.figma": {
             "resolvedType": "FLOAT",
@@ -12654,7 +12654,7 @@
       "color": {
         "$value": "{semantics.form.high.content.default}",
         "$type": "color",
-        "$description": "Screen ink colour (the export uses `exportColor`).",
+        "$description": "Couleur de l'encre à l'écran (l'export utilise `exportColor`).",
         "$extensions": {
           "com.figma": {
             "resolvedType": "COLOR",
@@ -12676,7 +12676,7 @@
       "color-disabled": {
         "$value": "{semantics.form.high.content.disabled}",
         "$type": "color",
-        "$description": "Ink colour, disabled field.",
+        "$description": "Couleur de l'encre, champ désactivé.",
         "$extensions": {
           "com.figma": {
             "resolvedType": "COLOR",
@@ -12698,7 +12698,7 @@
       "stroke-width": {
         "$value": "{metrics.stroke.default}",
         "$type": "dimension",
-        "$description": "Ink width, on screen and in the export.",
+        "$description": "Épaisseur de l'encre, à l'écran et dans l'export.",
         "$extensions": {
           "com.figma": {
             "resolvedType": "FLOAT",
@@ -12722,7 +12722,7 @@
       "font-size": {
         "$value": "{responsive.size.typography.text.default}",
         "$type": "dimension",
-        "$description": "Font size of the hint shown in the empty area.",
+        "$description": "Taille de police de l'invite affichée dans la zone vide.",
         "$extensions": {
           "com.figma": {
             "resolvedType": "FLOAT",
@@ -12744,7 +12744,7 @@
       "font-size-small": {
         "$value": "{responsive.size.typography.text.md}",
         "$type": "dimension",
-        "$description": "Font size of the hint, `small` variant.",
+        "$description": "Taille de police de l'invite, variante `small`.",
         "$extensions": {
           "com.figma": {
             "resolvedType": "FLOAT",
