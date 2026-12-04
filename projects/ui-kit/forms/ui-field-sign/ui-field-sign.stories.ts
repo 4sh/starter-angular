@@ -19,7 +19,7 @@ const SAMPLE_SIGNATURE =
 
 /** First characters of a data URL: enough to see what the form holds. */
 const preview = (value: FieldSignValue | undefined): string =>
-  value ? `${value.slice(0, 30)}… (${value.length} chars)` : 'null';
+  value ? `${value.slice(0, 30)}… (${value.length} caractères)` : 'null';
 
 const meta: Meta<UiFieldSign> = {
   title: 'Components/ui/forms/ui-field-sign',
@@ -37,45 +37,46 @@ const meta: Meta<UiFieldSign> = {
     format: {
       control: 'inline-radio',
       options: ['png', 'svg'],
-      description: 'Format of the emitted data URL.',
+      description: 'Format de la data URL émise.',
       table: { type: { summary: 'FieldSignFormat' }, defaultValue: { summary: '"png"' } },
     },
     exportColor: {
       control: 'color',
       description:
-        'Ink colour **of the export**: any CSS colour, `var(--token)` included (resolved to `rgb()`); `black` when invalid. The screen ink follows the tokens.',
+        "Couleur d'encre **de l'export** : toute couleur CSS, `var(--token)` compris (résolu en `rgb()`) ; `black` si invalide. L'encre à l'écran suit les jetons.",
       table: { type: { summary: 'string' }, defaultValue: { summary: '"black"' } },
     },
     placeholder: {
       control: 'text',
-      description: 'Hint shown in the empty area.',
+      description: 'Invite affichée dans la zone vide.',
       table: { type: { summary: 'string' }, defaultValue: { summary: '"Signez ici"' } },
     },
     clearable: {
       control: 'boolean',
-      description: 'Renders the clear button.',
+      description: "Affiche le bouton d'effacement.",
       table: { type: { summary: 'boolean' }, defaultValue: { summary: 'true' } },
     },
     clearAriaLabel: {
       control: 'text',
-      description: 'Accessible name of the clear button.',
+      description: "Nom accessible du bouton d'effacement.",
       table: { type: { summary: 'string' }, defaultValue: { summary: '"Effacer la signature"' } },
     },
     signedLabel: {
       control: 'text',
-      description: 'State announced once the area is signed (the hint is announced while empty).',
+      description:
+        "État annoncé une fois la zone signée (l'invite est annoncée tant qu'elle est vide).",
       table: { type: { summary: 'string' }, defaultValue: { summary: '"Signature saisie"' } },
     },
     requiredLabel: {
       control: 'text',
       description:
-        'Announced after the state when the field is `required` — the visual `*` is hidden from assistive tech.',
+        "Annoncé après l'état quand le champ est `required` — le `*` visuel est masqué aux technologies d'assistance.",
       table: { type: { summary: 'string' }, defaultValue: { summary: '"obligatoire"' } },
     },
     unreadableLabel: {
       control: 'text',
       description:
-        'Shown and announced in place of a signature from the form that cannot be loaded.',
+        "Affiché et annoncé à la place d'une signature du formulaire qui ne peut pas être chargée.",
       table: { type: { summary: 'string' }, defaultValue: { summary: '"Signature illisible"' } },
     },
     helperText: { control: 'text', table: { type: { summary: 'string' } } },
@@ -116,37 +117,37 @@ const meta: Meta<UiFieldSign> = {
     imageError: { action: 'imageError', table: { disable: true } },
     messageIcon: {
       control: false,
-      description: 'Overrides the glyph shown by `showMessageIcon`.',
+      description: 'Remplace le pictogramme affiché par `showMessageIcon`.',
       table: { type: { summary: 'string' }, defaultValue: { summary: 'undefined' } },
     },
     ariaLabel: {
       control: false,
-      description: 'Accessible name when no visible label is provided.',
+      description: "Nom accessible en l'absence de libellé visible.",
       table: { type: { summary: 'string' }, defaultValue: { summary: 'undefined' } },
     },
     ariaLabelledBy: {
       control: false,
-      description: 'Id of an external element that labels this control.',
+      description: "Id d'un élément externe qui nomme ce contrôle.",
       table: { type: { summary: 'string' }, defaultValue: { summary: 'undefined' } },
     },
     inputId: {
       control: false,
-      description: 'Id of the drawing area (generated when omitted).',
+      description: 'Id de la zone de tracé (généré si absent).',
       table: { type: { summary: 'string' }, defaultValue: { summary: 'undefined' } },
     },
     name: {
       control: false,
-      description: 'Not rendered: the value lives in the Angular form, not in a native field.',
+      description: 'Non rendu : la valeur vit dans le formulaire Angular, pas dans un champ natif.',
       table: { type: { summary: 'string' }, defaultValue: { summary: 'undefined' } },
     },
     tabindex: {
       control: false,
-      description: '`tabindex` of the drawing area (`0` by default).',
+      description: '`tabindex` de la zone de tracé (`0` par défaut).',
       table: { type: { summary: 'number' }, defaultValue: { summary: 'undefined' } },
     },
   },
   args: {
-    label: 'Customer signature',
+    label: 'Signature du client',
     format: 'png',
     exportColor: 'black',
     placeholder: 'Signez ici',
@@ -181,29 +182,29 @@ const story =
 export const Default: Story = { render: story() };
 export const WithHelper: Story = {
   render: story(),
-  args: { helperText: 'With a finger, a stylus or a mouse.' },
+  args: { helperText: 'Au doigt, au stylet ou à la souris.' },
 };
 export const WithValue: Story = {
   render: story(SAMPLE_SIGNATURE),
-  args: { helperText: 'A value written by the form stays under new strokes.' },
+  args: { helperText: 'Une valeur écrite par le formulaire reste sous les nouveaux traits.' },
 };
 export const Svg: Story = {
   render: story(),
   args: {
     label: 'Signature (SVG)',
     format: 'svg',
-    helperText: 'Emits an `image/svg+xml` data URL.',
+    helperText: 'Émet une data URL `image/svg+xml`.',
   },
 };
 export const Required: Story = {
   render: story(),
-  args: { required: true, helperText: 'Required to confirm the delivery note.' },
+  args: { required: true, helperText: 'Obligatoire pour valider le bon de livraison.' },
 };
 export const Error: Story = {
   render: story(),
-  args: { level: 'error', helperText: 'A signature is required.' },
+  args: { level: 'error', helperText: 'Une signature est obligatoire.' },
 };
-export const Small: Story = { render: story(), args: { label: 'Initials', size: 'small' } };
+export const Small: Story = { render: story(), args: { label: 'Paraphe', size: 'small' } };
 export const ReadOnly: Story = { render: story(SAMPLE_SIGNATURE), args: { readonly: true } };
 export const Disabled: Story = { render: story(SAMPLE_SIGNATURE), args: { disabled: true } };
 
@@ -214,7 +215,7 @@ export const TemplateDriven: Story = {
     props: { model: null, preview },
     template: `
       <form #f="ngForm" style="width:360px; display:grid; gap:12px;">
-        <ui-field-sign [(ngModel)]="model" name="signature" required label="Customer signature" format="svg" />
+        <ui-field-sign [(ngModel)]="model" name="signature" required label="Signature du client" format="svg" />
         <code>model = {{ preview(model) }} · form.valid = {{ f.valid }}</code>
       </form>
     `,
@@ -231,12 +232,12 @@ export const ReactiveForms: Story = {
     },
     template: `
       <div style="width:360px; display:grid; gap:12px; justify-items:start;">
-        <ui-field-sign [formControl]="control" label="Customer signature" format="svg" />
+        <ui-field-sign [formControl]="control" label="Signature du client" format="svg" />
         <code>value = {{ preview(control.value) }} · valid = {{ control.valid }}</code>
         <button type="button" (click)="control.disabled ? control.enable() : control.disable()">
-          Enable / disable
+          Activer / désactiver
         </button>
-        <button type="button" (click)="control.reset()">Reset</button>
+        <button type="button" (click)="control.reset()">Réinitialiser</button>
       </div>
     `,
   }),
@@ -249,7 +250,7 @@ export const ReactiveForms: Story = {
   imports: [UiFieldSign, FormField],
   template: `
     <div style="width:360px; display:grid; gap:12px;">
-      <ui-field-sign [formField]="signature" label="Customer signature" format="svg" />
+      <ui-field-sign [formField]="signature" label="Signature du client" format="svg" />
       <code>value = {{ preview(signature().value()) }} · valid = {{ signature().valid() }}</code>
     </div>
   `,
