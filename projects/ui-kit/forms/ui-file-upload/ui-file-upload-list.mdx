@@ -23,6 +23,10 @@ file d'attente). Elle empile une ligne
   reliez-la à `remove()`.
 - Avec `retryable`, chaque fichier en échec propose « Réessayer » et émet `retryRequest` :
   pour un fichier de la file de la zone, reliez-le à `retry()`.
+- Avec `replaceable`, chaque fichier envoyé ou enregistré propose « Remplacer » et émet
+  `replaceRequest` : l'application fait choisir le nouveau fichier (`choose()` de la zone) et
+  ne retire l'ancien qu'à la réussite de l'envoi (voir « Fichier unique » sur
+  [ui-file-upload](?path=/docs/components-ui-forms-ui-file-upload--docs)).
 - `icons` et `actionLabels` règlent les icônes et les noms accessibles des boutons des lignes
   (cartes partielles).
 - `showProgress` à faux retire le pourcentage et la barre des envois en cours, quand

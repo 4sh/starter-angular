@@ -97,10 +97,16 @@ const meta: Meta<UiFileUploadList> = {
         'Sur chaque fichier en échec, un bouton « Réessayer » qui émet `retryRequest`, à côté de la corbeille.',
       table: { type: { summary: 'boolean' }, defaultValue: { summary: 'false' } },
     },
+    replaceable: {
+      control: { type: 'boolean' },
+      description:
+        'Sur chaque fichier envoyé ou enregistré (`completed`), un bouton « Remplacer » qui émet `replaceRequest`, à côté de la corbeille.',
+      table: { type: { summary: 'boolean' }, defaultValue: { summary: 'false' } },
+    },
     icons: {
       control: false,
       description:
-        "Icônes FontAwesome par rôle, en carte partielle (le reste garde sa valeur par défaut) : icône de tête par statut (`pending`, `completed` — par défaut `icon` —, `error`) et boutons d'action (`remove`, `cancel`, `retry`). Par défaut : `error` = triangle-exclamation, `remove` = trash, `cancel` = xmark, `retry` = rotate-right.",
+        "Icônes FontAwesome par rôle, en carte partielle (le reste garde sa valeur par défaut) : icône de tête par statut (`pending`, `completed` — par défaut `icon` —, `error`) et boutons d'action (`remove`, `cancel`, `retry`, `replace`). Par défaut : `error` = triangle-exclamation, `remove` = trash, `cancel` = xmark, `retry` = rotate-right, `replace` = arrow-right-arrow-left.",
       table: {
         type: { summary: 'Partial<UiFileUploadItemIcons>' },
         defaultValue: { summary: '{}' },
@@ -109,7 +115,7 @@ const meta: Meta<UiFileUploadList> = {
     actionLabels: {
       control: false,
       description:
-        "Noms accessibles des boutons d'action autres que la corbeille, par action, en carte partielle (texte brut : le nom du fichier est ajouté). Par défaut : `cancel` = « Annuler l'envoi », `retry` = « Réessayer l'envoi ».",
+        "Noms accessibles des boutons d'action autres que la corbeille, par action, en carte partielle (texte brut : le nom du fichier est ajouté). Par défaut : `cancel` = « Annuler l'envoi », `retry` = « Réessayer l'envoi », `replace` = « Remplacer le fichier ».",
       table: {
         type: { summary: 'Partial<UiFileUploadItemActionLabels>' },
         defaultValue: { summary: '{}' },
@@ -130,7 +136,7 @@ const meta: Meta<UiFileUploadList> = {
     fileActionsTemplate: {
       control: false,
       description:
-        'Actions supplémentaires sur chaque ligne, à côté de la corbeille (contexte : `{ $implicit: UiUploadFile, removeRequest, cancelRequest, retryRequest, openRequest }`).',
+        'Actions supplémentaires sur chaque ligne, à côté de la corbeille (contexte : `{ $implicit: UiUploadFile, removeRequest, cancelRequest, retryRequest, replaceRequest, openRequest }`).',
       table: { type: { summary: 'TemplateRef<unknown>' }, defaultValue: { summary: 'undefined' } },
     },
     ariaLabel: {
@@ -194,6 +200,12 @@ const meta: Meta<UiFileUploadList> = {
       control: false,
       description:
         "Le bouton de suppression d'une ligne a été activé : l'application retire le fichier.",
+      table: { type: { summary: 'UiUploadFile' } },
+    },
+    replaceRequest: {
+      control: false,
+      description:
+        "Le bouton « Remplacer » d'une ligne envoyée ou enregistrée a été activé (`replaceable`) : l'application fait choisir un nouveau fichier (`choose()` de la zone) pour la remplacer.",
       table: { type: { summary: 'UiUploadFile' } },
     },
     retryRequest: {

@@ -435,15 +435,11 @@ export const SingleFile: Story = {
     },
     template: `
       <div style="width: 460px; max-width: 90vw; display: flex; flex-direction: column; gap: 12px">
-        <ui-file-upload-list [files]="merge(piece, up.files())"
+        <ui-file-upload-list [files]="merge(piece, up.files())" [replaceable]="!replacing"
+          (replaceRequest)="replacing = true; up.choose()"
           (removeRequest)="piece = without(piece, $event); up.remove($event)"
           (cancelRequest)="up.remove($event)">
         </ui-file-upload-list>
-        @if (piece.length && !replacing) {
-          <div>
-            <button type="button" class="sb-see" (click)="replacing = true">Remplacer</button>
-          </div>
-        }
         <ui-file-upload #up
           [hidden]="piece.length > 0 && !replacing"
           mode="drag" [customUpload]="true" [auto]="true"
@@ -453,10 +449,6 @@ export const SingleFile: Story = {
           (uploadHandler)="onUploadHandler($event)"
           (uploaded)="piece = $event.files; replacing = false"
         />
-        <style>
-          .sb-see { padding:2px 8px; border:none; border-radius:6px; background:transparent;
-            color:var(--actions-low-content-default); font-weight:700; cursor:pointer; }
-        </style>
       </div>
     `,
   }),

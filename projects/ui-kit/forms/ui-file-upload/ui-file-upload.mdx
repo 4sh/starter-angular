@@ -129,9 +129,16 @@ l'application, que la zone ignore. Le modèle conseillé :
 
 - **Masquez la zone** tant qu'une pièce est présente (`[hidden]`, qui garde la référence de
   template `#upload` utilisable pour la liste).
-- **Remplacez explicitement** : une action « Remplacer » réaffiche la zone ; l'ancienne pièce
-  reste en place et n'est supprimée côté serveur qu'à la réussite du nouvel envoi
-  (`uploaded`). Si l'envoi échoue, le formulaire garde sa pièce.
+- **Remplacez explicitement** : avec `replaceable`, la liste propose « Remplacer » sur la pièce
+  et émet `replaceRequest` ; l'application réaffiche la zone et ouvre le sélecteur
+  (`choose()`). L'ancienne pièce reste en place et n'est supprimée côté serveur qu'à la
+  réussite du nouvel envoi (`uploaded`). Si l'envoi échoue, le formulaire garde sa pièce.
+
+```html
+<ui-file-upload-list [files]="files()" [replaceable]="!replacing()"
+  (replaceRequest)="replacing.set(true); upload().choose()" … />
+<ui-file-upload [hidden]="piece() && !replacing()" (uploaded)="onReplaced($event)" … />
+```
 
 ### Masquer la zone sans perdre sa file
 

@@ -66,12 +66,14 @@ class UploadHost {
       [sizeUnit]="sizeUnit()"
       [cancelable]="cancelable()"
       [retryable]="retryable()"
+      [replaceable]="replaceable()"
       [icons]="icons()"
       [fileActionsTemplate]="actions"
       (openRequest)="opened.push($event)"
       (removeRequest)="removed.push($event)"
       (cancelRequest)="canceled.push($event)"
       (retryRequest)="retried.push($event)"
+      (replaceRequest)="replaced.push($event)"
     />
     <ng-template #actions let-file>
       <button type="button" class="see">Voir {{ file.name }}</button>
@@ -86,6 +88,8 @@ class ListHost {
   readonly canceled: UiUploadFile[] = [];
   readonly retryable = signal(false);
   readonly retried: UiUploadFile[] = [];
+  readonly replaceable = signal(false);
+  readonly replaced: UiUploadFile[] = [];
   readonly opened: UiUploadFile[] = [];
   readonly removed: UiUploadFile[] = [];
 }
@@ -418,6 +422,21 @@ describe('UiFileUploadItem — an action per stage (FSHSP-282)', () => {
     query<HTMLButtonElement>(fixture, '.ui-file-upload-item-action._retry')[0].click();
     await flush(fixture);
     expect(host.retried.map((f) => f.id)).toEqual(['up-1']);
+  });
+
+  it('offers replace on a completed file only when replaceable, and emits replaceRequest', async () => {
+    const failed: UiUploadFile = { ...uploading, id: 'up-2', status: 'error' };
+    const { fixture, host } = await setupList([storedUploadFile(CONTRACT), uploading, failed]);
+    host.replaceable.set(true);
+    await flush(fixture);
+    const replace = query<HTMLButtonElement>(fixture, '.ui-file-upload-item-action._replace');
+    expect(replace.map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Remplacer le fichier : contrat.pdf',
+    ]);
+
+    replace[0].click();
+    await flush(fixture);
+    expect(host.replaced.map((f) => f.id)).toEqual(['srv-1']);
   });
 
   it('keeps the trash while uploading when not cancelable', async () => {

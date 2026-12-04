@@ -28,7 +28,8 @@ La ligne choisit son bouton d'après le statut du fichier :
 | --- | --- | --- | --- |
 | `checking`, `uploading` | croix « Annuler l'envoi » | `cancelRequest` | `cancelable` (vrai par défaut) |
 | `error` | « Réessayer », puis corbeille | `retryRequest`, `removeRequest` | `retryable` (faux par défaut), `removable` |
-| `pending`, `completed` | corbeille | `removeRequest` | `removable` |
+| `completed` | « Remplacer », puis corbeille | `replaceRequest`, `removeRequest` | `replaceable` (faux par défaut), `removable` |
+| `pending` | corbeille | `removeRequest` | `removable` |
 
 À `[cancelable]="false"`, la corbeille reste pendant l'envoi. Les icônes (`icons` : icône de
 tête par statut, boutons) et les noms accessibles des boutons (`actionLabels`) se règlent par
@@ -69,6 +70,7 @@ NG02824 tant que l'application n'a pas ajouté `withXhr()` à `provideHttpClient
 <Canvas of={ItemStories.ImageThumbnail} />
 <Canvas of={ItemStories.Small} />
 <Canvas of={ItemStories.Openable} />
+<Canvas of={ItemStories.Replaceable} />
 <Canvas of={ItemStories.CustomIcons} />
 
 ## Accessibilité

@@ -78,10 +78,16 @@ const meta: Meta<UiFileUploadItem> = {
         'Sur un fichier en échec, un bouton « Réessayer » qui émet `retryRequest`, à côté de la corbeille.',
       table: { type: { summary: 'boolean' }, defaultValue: { summary: 'false' } },
     },
+    replaceable: {
+      control: { type: 'boolean' },
+      description:
+        'Sur un fichier envoyé ou enregistré (`completed`), un bouton « Remplacer » qui émet `replaceRequest`, à côté de la corbeille.',
+      table: { type: { summary: 'boolean' }, defaultValue: { summary: 'false' } },
+    },
     icons: {
       control: false,
       description:
-        "Icônes FontAwesome par rôle, en carte partielle (le reste garde sa valeur par défaut) : icône de tête par statut (`pending`, `completed` — par défaut `icon` —, `error`) et boutons d'action (`remove`, `cancel`, `retry`). Par défaut : `error` = triangle-exclamation, `remove` = trash, `cancel` = xmark, `retry` = rotate-right.",
+        "Icônes FontAwesome par rôle, en carte partielle (le reste garde sa valeur par défaut) : icône de tête par statut (`pending`, `completed` — par défaut `icon` —, `error`) et boutons d'action (`remove`, `cancel`, `retry`, `replace`). Par défaut : `error` = triangle-exclamation, `remove` = trash, `cancel` = xmark, `retry` = rotate-right, `replace` = arrow-right-arrow-left.",
       table: {
         type: { summary: 'Partial<UiFileUploadItemIcons>' },
         defaultValue: { summary: '{}' },
@@ -90,7 +96,7 @@ const meta: Meta<UiFileUploadItem> = {
     actionLabels: {
       control: false,
       description:
-        "Noms accessibles des boutons d'action autres que la corbeille, par action, en carte partielle (texte brut : le nom du fichier est ajouté). Par défaut : `cancel` = « Annuler l'envoi », `retry` = « Réessayer l'envoi ».",
+        "Noms accessibles des boutons d'action autres que la corbeille, par action, en carte partielle (texte brut : le nom du fichier est ajouté). Par défaut : `cancel` = « Annuler l'envoi », `retry` = « Réessayer l'envoi », `replace` = « Remplacer le fichier ».",
       table: {
         type: { summary: 'Partial<UiFileUploadItemActionLabels>' },
         defaultValue: { summary: '{}' },
@@ -154,6 +160,12 @@ const meta: Meta<UiFileUploadItem> = {
       control: false,
       description:
         "La corbeille a été activée : l'application retire le fichier (rien n'est encore retiré).",
+      table: { type: { summary: 'UiUploadFile' } },
+    },
+    replaceRequest: {
+      control: false,
+      description:
+        "Le bouton « Remplacer » d'un fichier envoyé ou enregistré a été activé (`replaceable`) : l'application fait choisir un nouveau fichier pour le remplacer.",
       table: { type: { summary: 'UiUploadFile' } },
     },
     retryRequest: {
@@ -248,6 +260,14 @@ export const Openable: Story = {
       </style>
     `,
   }),
+};
+
+/** Fichier envoyé avec « Remplacer » (`replaceable` → `replaceRequest`), à côté de la corbeille. */
+export const Replaceable: Story = {
+  args: {
+    replaceable: true,
+    file: { ...sample('contrat-signe.pdf', 1_258_291, 'completed'), file: undefined },
+  },
 };
 
 /**

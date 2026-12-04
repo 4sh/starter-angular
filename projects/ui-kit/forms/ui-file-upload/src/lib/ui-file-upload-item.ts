@@ -21,7 +21,7 @@ export type UiFileUploadItemSize = 'default' | 'small';
  * Presentational: shows a leading thumbnail (for images) or file icon, the file
  * name + size/status, and the action of its stage: a cancel button while the file is checked or
  * uploaded (`cancelable`), the remove button otherwise — plus a retry button on a failed file
- * (`retryable`). With `openable`, the name of a sent or stored file
+ * (`retryable`) and a replace button on a sent or stored one (`replaceable`). With `openable`, the name of a sent or stored file
  * (status `completed`) becomes a button emitting `openRequest` (e.g. to preview the file): a file still
  * pending, uploading or failed has nothing to open yet. Outputs are requests: the row removes or
  * opens nothing itself, the app does. Content projected into the row lands next
@@ -54,6 +54,8 @@ export class UiFileUploadItem {
   cancelable = input(true, { transform: booleanAttribute });
   /** On a failed file, a retry button emitting `retryRequest` (next to the remove button). */
   retryable = input(false, { transform: booleanAttribute });
+  /** On a sent or stored file (`completed`), a replace button emitting `replaceRequest` (next to the remove button). */
+  replaceable = input(false, { transform: booleanAttribute });
   /** Makes the file name a button emitting `openRequest` — only once the file is sent or stored (`completed`). */
   openable = input(false, { transform: booleanAttribute });
   /**
@@ -83,6 +85,8 @@ export class UiFileUploadItem {
   cancelRequest = output<UiUploadFile>();
   /** The retry button was activated (failed file, `retryable`): the app uploads the file again. */
   retryRequest = output<UiUploadFile>();
+  /** The replace button was activated (completed file, `replaceable`): the app has a new file picked to replace it. */
+  replaceRequest = output<UiUploadFile>();
   /** The file name was activated (`openable`, completed file only): the app opens the file. */
   openRequest = output<UiUploadFile>();
 
@@ -153,6 +157,7 @@ export class UiFileUploadItem {
       remove: `${this.removeAriaLabel()} : ${name}`,
       cancel: `${labels.cancel} : ${name}`,
       retry: `${labels.retry} : ${name}`,
+      replace: `${labels.replace} : ${name}`,
     };
   });
 
@@ -161,6 +166,11 @@ export class UiFileUploadItem {
 
   /** @ignore */
   protected readonly showRetry = computed(() => this.retryable() && this.isError());
+
+  /** @ignore */
+  protected readonly showReplace = computed(
+    () => this.replaceable() && this.file().status === 'completed',
+  );
 
   /** @ignore */
   protected readonly showRemove = computed(() => this.removable() && !this.showCancel());
@@ -200,6 +210,11 @@ export class UiFileUploadItem {
   /** @ignore */
   protected onRetry(): void {
     this.retryRequest.emit(this.file());
+  }
+
+  /** @ignore */
+  protected onReplace(): void {
+    this.replaceRequest.emit(this.file());
   }
 
   /** @ignore */

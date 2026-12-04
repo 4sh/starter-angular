@@ -40,6 +40,8 @@ export class UiFileUploadList {
   cancelable = input(true, { transform: booleanAttribute });
   /** On each failed file, a retry button emitting `retryRequest` (next to the remove button). */
   retryable = input(false, { transform: booleanAttribute });
+  /** On each sent or stored file (`completed`), a replace button emitting `replaceRequest`. */
+  replaceable = input(false, { transform: booleanAttribute });
   /** Icons of the rows by role (leading icon per status, action buttons): a partial map. */
   icons = input<Partial<UiFileUploadItemIcons>>({});
   /** Makes the name of each sent or stored file (`completed`) a button emitting `openRequest`. */
@@ -48,7 +50,7 @@ export class UiFileUploadList {
   showProgress = input(true, { transform: booleanAttribute });
   /** Show the file count and total size under the list, failed files left out. */
   showTotal = input(false, { transform: booleanAttribute });
-  /** Extra actions on each row, next to its remove button (context: `{ $implicit: UiUploadFile, removeRequest, cancelRequest, retryRequest, openRequest }`). */
+  /** Extra actions on each row, next to its remove button (context: `{ $implicit: UiUploadFile, removeRequest, cancelRequest, retryRequest, replaceRequest, openRequest }`). */
   fileActionsTemplate = input<TemplateRef<unknown>>();
 
   /** Accessible name of the list. */
@@ -78,6 +80,8 @@ export class UiFileUploadList {
   cancelRequest = output<UiUploadFile>();
   /** A failed row's retry button was activated (`retryable`): the app uploads the file again. */
   retryRequest = output<UiUploadFile>();
+  /** A completed row's replace button was activated (`replaceable`): the app has a new file picked to replace it. */
+  replaceRequest = output<UiUploadFile>();
 
   /** @ignore File count and total size, failed files left out (they are stored nowhere). */
   protected readonly totalSummary = computed(() => {
@@ -100,6 +104,8 @@ export class UiFileUploadList {
     this.cancelRequest.emit(f);
   /** @ignore */ protected readonly retryRequestFn = (f: UiUploadFile): void =>
     this.retryRequest.emit(f);
+  /** @ignore */ protected readonly replaceRequestFn = (f: UiUploadFile): void =>
+    this.replaceRequest.emit(f);
   /** @ignore */ protected readonly openRequestFn = (f: UiUploadFile): void =>
     this.openRequest.emit(f);
 }

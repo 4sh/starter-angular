@@ -58,6 +58,11 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ### Added
 
+- **`ui-file-upload-list` et `-item` : remplacer un fichier envoyé** (FSHSP-284).
+  `replaceable` (faux par défaut) ajoute « Remplacer » aux fichiers envoyés ou enregistrés
+  (`completed`) et émet `replaceRequest` ; l'application ouvre le sélecteur de la zone
+  (`choose()`) et ne retire l'ancien fichier qu'à la réussite du nouvel envoi. L'icône se
+  règle par `icons.replace`, le nom accessible par `actionLabels.replace`.
 - **`ui-file-upload` : réessayer un envoi en échec** (FSHSP-285). `retry(file)` renvoie un
   fichier de la file sans le faire choisir de nouveau (XHR intégré, ou nouvel `uploadHandler`) ;
   `fileLimit` et `maxTotalSize` sont vérifiés de nouveau. Sur la liste et la ligne,

@@ -54,6 +54,17 @@
     </button>
   }
 
+  @if (showReplace()) {
+    <button
+      type="button"
+      class="ui-file-upload-item-action _replace"
+      [attr.aria-label]="actionAriaLabels().replace"
+      (click)="onReplace()"
+    >
+      <ui-icon [name]="resolvedIcons().replace" [size]="iconSize()" />
+    </button>
+  }
+
   @if (showRemove()) {
     <button
       type="button"
