@@ -16,6 +16,18 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ## [Unreleased]
 
+### Changed
+
+- **`ui-modal` : rendue à la fin du `<body>`, au-dessus de toute la page** (FSHSP-272). Rendue
+  là où elle était déclarée, la modale restait prise dans le contexte d'empilement de son
+  parent : ouverte depuis un en-tête collant à `z-index: 2`, elle passait sous les éléments
+  suivants de même `z-index`. Le masque et le cadre sont maintenant déplacés à la fin du
+  `<body>` ; le contenu projeté, les liaisons et l'injection restent ceux de l'hôte. Seule une
+  modale `contained` reste rendue sur place. À vérifier côté projet : une règle CSS qui
+  ciblait la modale par un ancêtre (`.ma-page .ui-modal`) ou une variable `--ui-modal-*`
+  posée sur un conteneur ne l'atteint plus — la déclarer sur `:root` ou sur l'hôte via
+  `styleClass` / `dialogStyle`.
+
 ## [0.18.0] - 2026-12-01
 
 ### Added

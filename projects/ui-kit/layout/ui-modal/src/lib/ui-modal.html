@@ -1,119 +1,128 @@
-@if (visible()) {
-  <!-- Scrim + frame are SIBLINGS (both direct @if children) so each animates its own
-       leave independently — a nested animated element would deadlock the removal.
-       The frame carries the dialog's zoom; the dialog itself has no leave binding. -->
-  @if (modal()) {
+<!-- The overlay (scrim + frame) is portalled to the end of <body> (see the class), so no
+     ancestor's stacking context can cap it. It renders in place only when `contained`, or
+     on the server, where there is no body to portal into. -->
+<ng-template #overlay>
+  @if (visible()) {
+    <!-- Scrim + frame are SIBLINGS (both direct @if children) so each animates its own
+         leave independently — a nested animated element would deadlock the removal.
+         The frame carries the dialog's zoom; the dialog itself has no leave binding. -->
+    @if (modal()) {
+      <div
+        #scrim
+        class="ui-modal-scrim"
+        [class._contained]="contained()"
+        [style.z-index]="zIndex()"
+        [uiMotion]="'fade'"
+        [motionDisabled]="motionDisabled()"
+        #scrimMotion="uiMotion"
+        [animate.enter]="scrimMotion.enter()"
+        [animate.leave]="scrimMotion.leave()"
+      ></div>
+    }
+
+    <!-- Dialog: Escape/Tab handled on the container, focus lives in the
+         content (CDK focus-trap). -->
+    <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -->
     <div
-      #scrim
-      class="ui-modal-scrim"
+      class="ui-modal-frame"
+      [class._modal]="modal()"
       [class._contained]="contained()"
+      [style.align-items]="alignItems()"
+      [style.justify-content]="justifyContent()"
       [style.z-index]="zIndex()"
-      [uiMotion]="'fade'"
+      [uiMotion]="motion()"
       [motionDisabled]="motionDisabled()"
-      #scrimMotion="uiMotion"
-      [animate.enter]="scrimMotion.enter()"
-      [animate.leave]="scrimMotion.leave()"
-    ></div>
-  }
-
-  <!-- Dialog: Escape/Tab handled on the container, focus lives in the
-       content (CDK focus-trap). -->
-  <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -->
-  <div
-    class="ui-modal-frame"
-    [class._modal]="modal()"
-    [class._contained]="contained()"
-    [style.align-items]="alignItems()"
-    [style.justify-content]="justifyContent()"
-    [style.z-index]="zIndex()"
-    [uiMotion]="motion()"
-    [motionDisabled]="motionDisabled()"
-    #frameMotion="uiMotion"
-    [animate.enter]="frameMotion.enter()"
-    [animate.leave]="frameMotion.leave()"
-    (pointerdown)="onMaskPointerdown($event)"
-    (keydown)="onKeydown($event)"
-  >
-    <div
-      #dialog
-      [class]="dialogClasses()"
-      [attr.data-modal-uid]="uid"
-      [attr.role]="role()"
-      [attr.aria-modal]="modal() ? 'true' : null"
-      [attr.aria-label]="resolvedAriaLabel()"
-      [attr.aria-labelledby]="labelledBy()"
-      tabindex="-1"
-      [style]="resolvedDialogStyle()"
-      [style.translate]="dragTranslate()"
-      [cdkTrapFocus]="focusTrap()"
-      [cdkTrapFocusAutoCapture]="focusOnShow()"
+      #frameMotion="uiMotion"
+      [animate.enter]="frameMotion.enter()"
+      [animate.leave]="frameMotion.leave()"
+      (pointerdown)="onMaskPointerdown($event)"
+      (keydown)="onKeydown($event)"
     >
-      @if (showHeader()) {
-        <div
-          class="ui-modal-header"
-          [class._draggable]="headerDraggable()"
-          (pointerdown)="onHeaderPointerdown($event)"
-        >
-          <div [attr.id]="titleId" class="ui-modal-title">
-            @if (headerTemplate(); as tpl) {
-              <ng-container [ngTemplateOutlet]="tpl" />
-            } @else {
-              {{ header() }}
-            }
-          </div>
+      <div
+        #dialog
+        [class]="dialogClasses()"
+        [attr.data-modal-uid]="uid"
+        [attr.role]="role()"
+        [attr.aria-modal]="modal() ? 'true' : null"
+        [attr.aria-label]="resolvedAriaLabel()"
+        [attr.aria-labelledby]="labelledBy()"
+        tabindex="-1"
+        [style]="resolvedDialogStyle()"
+        [style.translate]="dragTranslate()"
+        [cdkTrapFocus]="focusTrap()"
+        [cdkTrapFocusAutoCapture]="focusOnShow()"
+      >
+        @if (showHeader()) {
+          <div
+            class="ui-modal-header"
+            [class._draggable]="headerDraggable()"
+            (pointerdown)="onHeaderPointerdown($event)"
+          >
+            <div [attr.id]="titleId" class="ui-modal-title">
+              @if (headerTemplate(); as tpl) {
+                <ng-container [ngTemplateOutlet]="tpl" />
+              } @else {
+                {{ header() }}
+              }
+            </div>
 
-          <div class="ui-modal-header-actions">
-            @if (maximizable()) {
-              <button
-                type="button"
-                class="ui-modal-action"
-                [attr.aria-label]="maximizeAriaLabel()"
-                [attr.aria-pressed]="maximized()"
-                (click)="toggleMaximize()"
-              >
-                <ui-icon [name]="maximized() ? minimizeIcon() : maximizeIcon()" size="sm" />
-              </button>
-            }
-            @if (closable()) {
-              <button
-                type="button"
-                class="ui-modal-action"
-                [attr.aria-label]="closeAriaLabel()"
-                (click)="close()"
-              >
-                @if (closeIconTemplate(); as tpl) {
-                  <ng-container [ngTemplateOutlet]="tpl" />
-                } @else {
-                  <ui-icon [name]="closeIcon()" size="sm" />
-                }
-              </button>
-            }
+            <div class="ui-modal-header-actions">
+              @if (maximizable()) {
+                <button
+                  type="button"
+                  class="ui-modal-action"
+                  [attr.aria-label]="maximizeAriaLabel()"
+                  [attr.aria-pressed]="maximized()"
+                  (click)="toggleMaximize()"
+                >
+                  <ui-icon [name]="maximized() ? minimizeIcon() : maximizeIcon()" size="sm" />
+                </button>
+              }
+              @if (closable()) {
+                <button
+                  type="button"
+                  class="ui-modal-action"
+                  [attr.aria-label]="closeAriaLabel()"
+                  (click)="close()"
+                >
+                  @if (closeIconTemplate(); as tpl) {
+                    <ng-container [ngTemplateOutlet]="tpl" />
+                  } @else {
+                    <ui-icon [name]="closeIcon()" size="sm" />
+                  }
+                </button>
+              }
+            </div>
           </div>
+        }
+
+        <!-- Body: long content scrolls inside this region. It becomes focusable ONLY once it
+             actually overflows AND holds nothing focusable of its own: a keyboard user must be able
+             to reach the scrollbar (the footer buttons sit outside this region), but an unconditional
+             tab stop would insert itself into the focus order of every dialog. -->
+        <div #contentEl class="ui-modal-content" [attr.tabindex]="contentNeedsFocus() ? 0 : null">
+          <ng-content />
         </div>
-      }
 
-      <!-- Body: long content scrolls inside this region. It becomes focusable ONLY once it
-           actually overflows AND holds nothing focusable of its own: a keyboard user must be able
-           to reach the scrollbar (the footer buttons sit outside this region), but an unconditional
-           tab stop would insert itself into the focus order of every dialog. -->
-      <div #contentEl class="ui-modal-content" [attr.tabindex]="contentNeedsFocus() ? 0 : null">
-        <ng-content />
+        @if (footerTemplate(); as tpl) {
+          <div class="ui-modal-footer">
+            <ng-container [ngTemplateOutlet]="tpl" />
+          </div>
+        }
+
+        @if (showResizeHandle()) {
+          <!-- Corner resize grip (pointer only, like a native textarea corner). -->
+          <span
+            class="ui-modal-resize-handle"
+            aria-hidden="true"
+            (pointerdown)="onResizeStart($event)"
+          ></span>
+        }
       </div>
-
-      @if (footerTemplate(); as tpl) {
-        <div class="ui-modal-footer">
-          <ng-container [ngTemplateOutlet]="tpl" />
-        </div>
-      }
-
-      @if (showResizeHandle()) {
-        <!-- Corner resize grip (pointer only, like a native textarea corner). -->
-        <span
-          class="ui-modal-resize-handle"
-          aria-hidden="true"
-          (pointerdown)="onResizeStart($event)"
-        ></span>
-      }
     </div>
-  </div>
+  }
+</ng-template>
+
+@if (renderInPlace()) {
+  <ng-container [ngTemplateOutlet]="overlay" />
 }

@@ -17,6 +17,7 @@ import {
   TemplateRef,
   untracked,
   viewChild,
+  ViewContainerRef,
 } from '@angular/core';
 import { DOCUMENT, isPlatformBrowser, NgTemplateOutlet } from '@angular/common';
 import { A11yModule } from '@angular/cdk/a11y';
@@ -194,6 +195,11 @@ export class UiModal {
   /** @ignore Classes currently applied to the scrim by `maskStyleClass`. */
   private appliedMaskClasses: string[] = [];
 
+  /** @ignore Overlay markup (scrim + frame): portalled to `<body>`, or rendered in place. */
+  private readonly overlayTpl = viewChild<TemplateRef<unknown>>('overlay');
+  /** @ignore Hosts the portalled view, so it stays in this component's change detection and DI. */
+  private readonly viewContainerRef = inject(ViewContainerRef);
+
   /** @ignore */
   private readonly document = inject(DOCUMENT);
   /** @ignore */
@@ -218,6 +224,10 @@ export class UiModal {
   private locked = false;
   /** @ignore Runtime `<style>` element backing `breakpoints`. */
   private styleEl: HTMLStyleElement | null = null;
+
+  /** @ignore Render where declared: `contained` scopes the dialog to an ancestor on purpose,
+   *  and the server has no `<body>` to portal into. */
+  protected readonly renderInPlace = computed(() => this.contained() || !this.isBrowser);
 
   /** @ignore Effective stacking level. */
   protected readonly zIndex = computed(() => {
@@ -317,6 +327,19 @@ export class UiModal {
           this.hidden.emit();
         }
       });
+    });
+
+    // Portal the overlay to the end of <body>. Rendered where it is declared, the fixed scrim
+    // and frame stay inside their parent's stacking context: a parent at `z-index: 2` caps them
+    // there, and any later element with the same z-index paints over the dialog. The view is
+    // still created from this component's ViewContainerRef, so bindings, queries and DI work
+    // as in place; only its DOM nodes move.
+    effect((onCleanup) => {
+      const tpl = this.overlayTpl();
+      if (!tpl || this.renderInPlace()) return;
+      const view = untracked(() => this.viewContainerRef.createEmbeddedView(tpl));
+      for (const node of view.rootNodes) this.document.body.appendChild(node);
+      onCleanup(() => view.destroy());
     });
 
     // Watch the body region: it only earns a tab stop once it actually overflows and holds no
