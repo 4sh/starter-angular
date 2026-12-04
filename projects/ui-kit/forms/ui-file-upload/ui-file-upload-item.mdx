@@ -20,6 +20,19 @@ rien à ouvrir : son nom reste du texte.
 par défaut).
 Le contenu projeté dans la ligne s'insère à côté de la corbeille, pour d'autres actions.
 
+### L'action suit l'étape de l'envoi
+
+La ligne choisit son bouton d'après le statut du fichier :
+
+| Statut | Bouton | Sortie | Réglage |
+| --- | --- | --- | --- |
+| `checking`, `uploading` | croix « Annuler l'envoi » | `cancelRequest` | `cancelable` (vrai par défaut) |
+| autres | corbeille | `removeRequest` | `removable` |
+
+À `[cancelable]="false"`, la corbeille reste pendant l'envoi. Les icônes (`icons` : icône de
+tête par statut, boutons) et les noms accessibles des boutons (`actionLabels`) se règlent par
+une carte partielle : seul ce qui est fourni remplace la valeur par défaut.
+
 <Canvas of={ItemStories.Default} />
 
 ## API
@@ -54,6 +67,7 @@ NG02824 tant que l'application n'a pas ajouté `withXhr()` à `provideHttpClient
 <Canvas of={ItemStories.ImageThumbnail} />
 <Canvas of={ItemStories.Small} />
 <Canvas of={ItemStories.Openable} />
+<Canvas of={ItemStories.CustomIcons} />
 
 ## Accessibilité
 
@@ -66,8 +80,8 @@ NG02824 tant que l'application n'a pas ajouté `withXhr()` à `provideHttpClient
   </thead>
   <tbody>
     <tr>
-      <td><strong>Suppression</strong></td>
-      <td>Vrai <code>&lt;button&gt;</code> avec <code>aria-label</code> incluant le nom du fichier.</td>
+      <td><strong>Actions</strong></td>
+      <td>Vrais <code>&lt;button&gt;</code> dont l'<code>aria-label</code> inclut le nom du fichier (<code>removeAriaLabel</code>, <code>actionLabels</code>). La croix et la corbeille ne coexistent pas : le nom accessible dit toujours l'effet du bouton présent.</td>
     </tr>
     <tr>
       <td><strong>Nom cliquable</strong></td>

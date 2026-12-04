@@ -8,7 +8,7 @@
       } @else if (thumbnail(); as src) {
         <img class="ui-file-upload-item-thumb" [src]="src" alt="" />
       } @else {
-        <ui-icon [name]="isError() ? 'triangle-exclamation' : icon()" [size]="iconSize()" />
+        <ui-icon [name]="fileIcon()" [size]="iconSize()" />
       }
     </span>
 
@@ -32,14 +32,25 @@
 
   <ng-content />
 
-  @if (removable()) {
+  @if (showCancel()) {
     <button
       type="button"
-      class="ui-file-upload-item-remove"
-      [attr.aria-label]="removeAriaLabel() + ' : ' + file().name"
+      class="ui-file-upload-item-action _cancel"
+      [attr.aria-label]="actionAriaLabels().cancel"
+      (click)="onCancel()"
+    >
+      <ui-icon [name]="resolvedIcons().cancel" [size]="iconSize()" />
+    </button>
+  }
+
+  @if (showRemove()) {
+    <button
+      type="button"
+      class="ui-file-upload-item-action _remove"
+      [attr.aria-label]="actionAriaLabels().remove"
       (click)="onRemove()"
     >
-      <ui-icon name="trash" [size]="iconSize()" />
+      <ui-icon [name]="resolvedIcons().remove" [size]="iconSize()" />
     </button>
   }
 

@@ -37,8 +37,8 @@ $media-gap: var(--ui-file-upload-item-media-gap, var(--units-sm));              
 $infos-gap: var(--ui-file-upload-item-infos-gap, var(--units-2xs));                       /// Espacement nom ↔ métadonnées.
 $thumb-radius: var(--ui-file-upload-item-thumb-radius, var(--radius-sm));                /// Rayon de la vignette d'aperçu.
 
-$remove-padding: var(--ui-file-upload-item-remove-padding, var(--units-2xs));                    /// Inset du bouton de retrait.
-$remove-radius: var(--ui-file-upload-item-remove-radius, var(--radius-sm));                      /// Rayon du bouton de retrait.
+$action-padding: var(--ui-file-upload-item-action-padding, var(--units-2xs));                    /// Inset des boutons d'action (supprimer, annuler…).
+$action-radius: var(--ui-file-upload-item-action-radius, var(--radius-sm));                      /// Rayon des boutons d'action.
 $focus-ring-width: var(--ui-file-upload-item-focus-ring-width, #{utils.$form-focus-ring-width}); /// Épaisseur de l'anneau de focus des boutons de la ligne.
 $name-radius: var(--ui-file-upload-item-name-radius, var(--radius-xs));                          /// Rayon de l'anneau de focus du nom cliquable.
 
@@ -148,25 +148,25 @@ $progress-color: var(--ui-file-upload-item-progress-color, var(--global-text-def
     }
   }
 
-  // --- Remove button --------------------------------------------------
-  &-remove {
+  // --- Action buttons (remove, cancel…) ------------------------------
+  &-action {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex: none;
-    padding: $remove-padding;
+    padding: $action-padding;
     background: transparent;
     border: none;
-    border-radius: $remove-radius;
-    color: var(--ui-file-upload-item-remove-color, var(--form-high-content-default)); /// Couleur du bouton de retrait.
+    border-radius: $action-radius;
+    color: var(--ui-file-upload-item-action-color, var(--form-high-content-default)); /// Couleur des boutons d'action.
     cursor: pointer;
     line-height: 0;
     @include utils.control-transition(background-color, color);
 
-    &:hover { color: var(--ui-file-upload-item-remove-color-hover, var(--global-text-default)); } /// Couleur du bouton de retrait au survol.
+    &:hover { color: var(--ui-file-upload-item-action-color-hover, var(--global-text-default)); } /// Couleur des boutons d'action au survol.
     &:focus-visible {
       outline: none;
-      box-shadow: 0 0 0 $focus-ring-width var(--ui-file-upload-item-remove-focus-ring-color, var(--form-high-stroke-focused)); /// Couleur de l'anneau de focus du bouton de retrait.
+      box-shadow: 0 0 0 $focus-ring-width var(--ui-file-upload-item-action-focus-ring-color, var(--form-high-stroke-focused)); /// Couleur de l'anneau de focus des boutons d'action.
     }
   }
 

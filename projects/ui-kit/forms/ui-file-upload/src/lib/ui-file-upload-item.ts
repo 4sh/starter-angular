@@ -2,7 +2,15 @@ import { booleanAttribute, Component, computed, input, output } from '@angular/c
 import { UiIcon, UiIconSize } from '@4sh/ui-kit/base/ui-icon';
 import { UiProgressBar } from '@4sh/ui-kit/informative/ui-progress-bar';
 import { UiSpinner } from '@4sh/ui-kit/informative/ui-spinner';
-import { formatFileSize, UiFileSizeUnit, UiUploadFile } from './ui-file-upload.model';
+import {
+  formatFileSize,
+  UI_FILE_UPLOAD_ITEM_ACTION_LABELS,
+  UI_FILE_UPLOAD_ITEM_ICONS,
+  UiFileSizeUnit,
+  UiFileUploadItemActionLabels,
+  UiFileUploadItemIcons,
+  UiUploadFile,
+} from './ui-file-upload.model';
 import { formatLabel } from '@4sh/ui-kit/forms';
 
 export type UiFileUploadItemSize = 'default' | 'small';
@@ -11,7 +19,8 @@ export type UiFileUploadItemSize = 'default' | 'small';
  * ui-file-upload-item — a single file row, usable alone or stacked by `ui-file-upload-list`.
  *
  * Presentational: shows a leading thumbnail (for images) or file icon, the file
- * name + size/status, and a remove button. With `openable`, the name of a sent or stored file
+ * name + size/status, and the action of its stage: a cancel button while the file is checked or
+ * uploaded (`cancelable`), the remove button otherwise. With `openable`, the name of a sent or stored file
  * (status `completed`) becomes a button emitting `openRequest` (e.g. to preview the file): a file still
  * pending, uploading or failed has nothing to open yet. Outputs are requests: the row removes or
  * opens nothing itself, the app does. Content projected into the row lands next
@@ -36,8 +45,12 @@ export class UiFileUploadItem {
   sizeUnit = input<UiFileSizeUnit>('byte');
   /** FontAwesome icon for non-image files. */
   icon = input<string>('file');
-  /** Whether the remove button is shown. */
+  /** Icons by role (leading icon per status, action buttons): a partial map, the rest keeps its default. */
+  icons = input<Partial<UiFileUploadItemIcons>>({});
+  /** Whether the remove button is shown (while uploading, only if the row is not `cancelable`). */
   removable = input(true, { transform: booleanAttribute });
+  /** While the file is checked or uploaded, a cancel button emitting `cancelRequest` stands in for the remove button. */
+  cancelable = input(true, { transform: booleanAttribute });
   /** Makes the file name a button emitting `openRequest` — only once the file is sent or stored (`completed`). */
   openable = input(false, { transform: booleanAttribute });
   /**
@@ -50,6 +63,8 @@ export class UiFileUploadItem {
   openLabel = input<string>('Ouvrir {0}');
   /** Accessible name of the remove button (raw text — the file name is appended in the template). */
   removeAriaLabel = input<string>('Supprimer le fichier');
+  /** Accessible names of the other action buttons, by action (raw text, the file name is appended): a partial map. */
+  actionLabels = input<Partial<UiFileUploadItemActionLabels>>({});
   /** Fallback error text when the file carries no message. */
   failedLabel = input<string>('Échec');
   /** Accessible name of the upload spinner — `{0}` is the file name. */
@@ -61,13 +76,13 @@ export class UiFileUploadItem {
 
   /** The remove button was activated: the app removes the file (nothing is removed yet). */
   removeRequest = output<UiUploadFile>();
+  /** The cancel button was activated (file checked or uploaded): the app cancels the upload. */
+  cancelRequest = output<UiUploadFile>();
   /** The file name was activated (`openable`, completed file only): the app opens the file. */
   openRequest = output<UiUploadFile>();
 
   /** @ignore Formatted size (e.g. "2.5 MB", "2.5 Mo"). */
-  protected readonly sizeLabel = computed(() =>
-    formatFileSize(this.file().size, this.sizeUnit()),
-  );
+  protected readonly sizeLabel = computed(() => formatFileSize(this.file().size, this.sizeUnit()));
 
   /** @ignore Whether the name is a button: `openable`, and a sent or stored file to open. */
   protected readonly canOpen = computed(
@@ -103,6 +118,44 @@ export class UiFileUploadItem {
   /** @ignore Uploading and showing its progress (`showProgress`) → percentage + progress bar. */
   protected readonly showsProgress = computed(() => this.isUploading() && this.showProgress());
 
+  /** @ignore Checked or uploaded: the stage whose action is to cancel. */
+  protected readonly isBusy = computed(() => this.isChecking() || this.isUploading());
+
+  /** @ignore Icons, defaults filled in. */
+  protected readonly resolvedIcons = computed(() => ({
+    ...UI_FILE_UPLOAD_ITEM_ICONS,
+    ...this.icons(),
+  }));
+
+  /** @ignore Leading icon of a file that is not busy and has no thumbnail, by status. */
+  protected readonly fileIcon = computed(() => {
+    const icons = this.resolvedIcons();
+    switch (this.file().status) {
+      case 'error':
+        return icons.error;
+      case 'completed':
+        return icons.completed ?? this.icon();
+      default:
+        return icons.pending ?? this.icon();
+    }
+  });
+
+  /** @ignore Accessible names of the action buttons, file name appended. */
+  protected readonly actionAriaLabels = computed(() => {
+    const labels = { ...UI_FILE_UPLOAD_ITEM_ACTION_LABELS, ...this.actionLabels() };
+    const name = this.file().name;
+    return {
+      remove: `${this.removeAriaLabel()} : ${name}`,
+      cancel: `${labels.cancel} : ${name}`,
+    };
+  });
+
+  /** @ignore The cancel button stands in for the remove button while the file is busy. */
+  protected readonly showCancel = computed(() => this.cancelable() && this.isBusy());
+
+  /** @ignore */
+  protected readonly showRemove = computed(() => this.removable() && !this.showCancel());
+
   /** @ignore Error state → surface the message + error styling. */
   protected readonly isError = computed(() => this.file().status === 'error');
 
@@ -133,6 +186,11 @@ export class UiFileUploadItem {
   /** @ignore */
   protected onRemove(): void {
     this.removeRequest.emit(this.file());
+  }
+
+  /** @ignore */
+  protected onCancel(): void {
+    this.cancelRequest.emit(this.file());
   }
 
   /** @ignore */

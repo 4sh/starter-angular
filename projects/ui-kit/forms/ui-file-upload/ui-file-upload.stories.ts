@@ -109,7 +109,7 @@ const meta: Meta<UiFileUpload> = {
     sizeUnit: {
       control: false,
       description:
-        "Unité des tailles dans les messages de refus (`maxTotalSize`) : `octet` (o, Ko, Mo) ou `byte` (B, KB, MB).",
+        'Unité des tailles dans les messages de refus (`maxTotalSize`) : `octet` (o, Ko, Mo) ou `byte` (B, KB, MB).',
       table: { type: { summary: 'UiFileSizeUnit' }, defaultValue: { summary: '"byte"' } },
     },
     maxFileSize: {
@@ -317,7 +317,8 @@ export const Auto: Story = {
           (uploaded)="done = merge(done, $event.files)"
         />
         <ui-file-upload-list [files]="merge(done, up.files())" [size]="size"
-          (removeRequest)="done = without(done, $event); up.remove($event)" />
+          (removeRequest)="done = without(done, $event); up.remove($event)"
+          (cancelRequest)="up.remove($event)" />
       </div>
     `,
   }),
@@ -346,7 +347,8 @@ export const Advanced: Story = {
           (uploaded)="done = merge(done, $event.files)"
         />
         <ui-file-upload-list [files]="merge(done, up.files())" [size]="size"
-          (removeRequest)="done = without(done, $event); up.remove($event)" />
+          (removeRequest)="done = without(done, $event); up.remove($event)"
+          (cancelRequest)="up.remove($event)" />
       </div>
     `,
   }),
@@ -394,6 +396,7 @@ export const StoredFiles: Story = {
           ariaLabel="Pièces du dossier"
           (openRequest)="lastOpened = $event.name"
           (removeRequest)="saved = without(saved, $event); up.remove($event)"
+          (cancelRequest)="up.remove($event)"
         />
         <ng-template #actions let-f let-open="openRequest">
           @if (f.status === 'completed') {
@@ -433,7 +436,8 @@ export const SingleFile: Story = {
     template: `
       <div style="width: 460px; max-width: 90vw; display: flex; flex-direction: column; gap: 12px">
         <ui-file-upload-list [files]="merge(piece, up.files())"
-          (removeRequest)="piece = without(piece, $event); up.remove($event)">
+          (removeRequest)="piece = without(piece, $event); up.remove($event)"
+          (cancelRequest)="up.remove($event)">
         </ui-file-upload-list>
         @if (piece.length && !replacing) {
           <div>
@@ -487,7 +491,8 @@ export const CustomUpload: Story = {
           (uploaded)="done = merge(done, $event.files)"
         />
         <ui-file-upload-list [files]="merge(done, up.files())"
-          (removeRequest)="done = without(done, $event); up.remove($event)" />
+          (removeRequest)="done = without(done, $event); up.remove($event)"
+          (cancelRequest)="up.remove($event)" />
       </div>
     `,
   }),

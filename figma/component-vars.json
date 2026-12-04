@@ -13285,6 +13285,120 @@
         }
       }
     },
+    "item-action": {
+      "color": {
+        "$value": "{semantics.form.high.content.default}",
+        "$type": "color",
+        "$description": "Couleur des boutons d'action.",
+        "$extensions": {
+          "com.figma": {
+            "resolvedType": "COLOR",
+            "scopes": [
+              "ALL_FILLS"
+            ],
+            "codeSyntax": {
+              "WEB": "var(--ui-file-upload-item-action-color)"
+            }
+          },
+          "com.4sh.ui-kit": {
+            "cssVar": "--ui-file-upload-item-action-color",
+            "component": "ui-file-upload-item",
+            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
+            "descriptionSource": "scss"
+          }
+        }
+      },
+      "color-hover": {
+        "$value": "{semantics.global.text.default}",
+        "$type": "color",
+        "$description": "Couleur des boutons d'action au survol.",
+        "$extensions": {
+          "com.figma": {
+            "resolvedType": "COLOR",
+            "scopes": [
+              "ALL_FILLS"
+            ],
+            "codeSyntax": {
+              "WEB": "var(--ui-file-upload-item-action-color-hover)"
+            }
+          },
+          "com.4sh.ui-kit": {
+            "cssVar": "--ui-file-upload-item-action-color-hover",
+            "component": "ui-file-upload-item",
+            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
+            "descriptionSource": "scss"
+          }
+        }
+      },
+      "padding": {
+        "$value": "{metrics.units.2xs}",
+        "$type": "dimension",
+        "$description": "Inset des boutons d'action (supprimer, annuler…).",
+        "$extensions": {
+          "com.figma": {
+            "resolvedType": "FLOAT",
+            "scopes": [
+              "GAP"
+            ],
+            "codeSyntax": {
+              "WEB": "var(--ui-file-upload-item-action-padding)"
+            }
+          },
+          "com.4sh.ui-kit": {
+            "cssVar": "--ui-file-upload-item-action-padding",
+            "component": "ui-file-upload-item",
+            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
+            "descriptionSource": "scss"
+          }
+        }
+      },
+      "radius": {
+        "$value": "{metrics.radius.sm}",
+        "$type": "dimension",
+        "$description": "Rayon des boutons d'action.",
+        "$extensions": {
+          "com.figma": {
+            "resolvedType": "FLOAT",
+            "scopes": [
+              "CORNER_RADIUS"
+            ],
+            "codeSyntax": {
+              "WEB": "var(--ui-file-upload-item-action-radius)"
+            }
+          },
+          "com.4sh.ui-kit": {
+            "cssVar": "--ui-file-upload-item-action-radius",
+            "component": "ui-file-upload-item",
+            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
+            "descriptionSource": "scss"
+          }
+        }
+      }
+    },
+    "item-action-focus-ring": {
+      "color": {
+        "$value": "{semantics.form.high.stroke.focused}",
+        "$type": "color",
+        "$description": "Couleur de l'anneau de focus des boutons d'action.",
+        "$extensions": {
+          "com.figma": {
+            "resolvedType": "COLOR",
+            "scopes": [
+              "ALL_FILLS"
+            ],
+            "codeSyntax": {
+              "WEB": "var(--ui-file-upload-item-action-focus-ring-color)"
+            }
+          },
+          "com.4sh.ui-kit": {
+            "cssVar": "--ui-file-upload-item-action-focus-ring-color",
+            "component": "ui-file-upload-item",
+            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
+            "descriptionSource": "scss"
+          }
+        }
+      }
+    },
     "item": {
       "color": {
         "$value": "{semantics.form.high.content.default}",
@@ -14000,120 +14114,6 @@
           },
           "com.4sh.ui-kit": {
             "cssVar": "--ui-file-upload-item-progress-surface",
-            "component": "ui-file-upload-item",
-            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
-            "descriptionSource": "scss"
-          }
-        }
-      }
-    },
-    "item-remove": {
-      "color": {
-        "$value": "{semantics.form.high.content.default}",
-        "$type": "color",
-        "$description": "Couleur du bouton de retrait.",
-        "$extensions": {
-          "com.figma": {
-            "resolvedType": "COLOR",
-            "scopes": [
-              "ALL_FILLS"
-            ],
-            "codeSyntax": {
-              "WEB": "var(--ui-file-upload-item-remove-color)"
-            }
-          },
-          "com.4sh.ui-kit": {
-            "cssVar": "--ui-file-upload-item-remove-color",
-            "component": "ui-file-upload-item",
-            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
-            "descriptionSource": "scss"
-          }
-        }
-      },
-      "color-hover": {
-        "$value": "{semantics.global.text.default}",
-        "$type": "color",
-        "$description": "Couleur du bouton de retrait au survol.",
-        "$extensions": {
-          "com.figma": {
-            "resolvedType": "COLOR",
-            "scopes": [
-              "ALL_FILLS"
-            ],
-            "codeSyntax": {
-              "WEB": "var(--ui-file-upload-item-remove-color-hover)"
-            }
-          },
-          "com.4sh.ui-kit": {
-            "cssVar": "--ui-file-upload-item-remove-color-hover",
-            "component": "ui-file-upload-item",
-            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
-            "descriptionSource": "scss"
-          }
-        }
-      },
-      "padding": {
-        "$value": "{metrics.units.2xs}",
-        "$type": "dimension",
-        "$description": "Inset du bouton de retrait.",
-        "$extensions": {
-          "com.figma": {
-            "resolvedType": "FLOAT",
-            "scopes": [
-              "GAP"
-            ],
-            "codeSyntax": {
-              "WEB": "var(--ui-file-upload-item-remove-padding)"
-            }
-          },
-          "com.4sh.ui-kit": {
-            "cssVar": "--ui-file-upload-item-remove-padding",
-            "component": "ui-file-upload-item",
-            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
-            "descriptionSource": "scss"
-          }
-        }
-      },
-      "radius": {
-        "$value": "{metrics.radius.sm}",
-        "$type": "dimension",
-        "$description": "Rayon du bouton de retrait.",
-        "$extensions": {
-          "com.figma": {
-            "resolvedType": "FLOAT",
-            "scopes": [
-              "CORNER_RADIUS"
-            ],
-            "codeSyntax": {
-              "WEB": "var(--ui-file-upload-item-remove-radius)"
-            }
-          },
-          "com.4sh.ui-kit": {
-            "cssVar": "--ui-file-upload-item-remove-radius",
-            "component": "ui-file-upload-item",
-            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
-            "descriptionSource": "scss"
-          }
-        }
-      }
-    },
-    "item-remove-focus-ring": {
-      "color": {
-        "$value": "{semantics.form.high.stroke.focused}",
-        "$type": "color",
-        "$description": "Couleur de l'anneau de focus du bouton de retrait.",
-        "$extensions": {
-          "com.figma": {
-            "resolvedType": "COLOR",
-            "scopes": [
-              "ALL_FILLS"
-            ],
-            "codeSyntax": {
-              "WEB": "var(--ui-file-upload-item-remove-focus-ring-color)"
-            }
-          },
-          "com.4sh.ui-kit": {
-            "cssVar": "--ui-file-upload-item-remove-focus-ring-color",
             "component": "ui-file-upload-item",
             "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
             "descriptionSource": "scss"

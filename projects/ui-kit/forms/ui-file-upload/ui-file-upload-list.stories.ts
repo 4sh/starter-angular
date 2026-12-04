@@ -71,7 +71,7 @@ const meta: Meta<UiFileUploadList> = {
       control: { type: 'inline-radio' },
       options: ['octet', 'byte'],
       description:
-        "Unité des tailles des lignes et du total : `octet` (o, Ko, Mo) ou `byte` (B, KB, MB). Même valeur, en base 1024.",
+        'Unité des tailles des lignes et du total : `octet` (o, Ko, Mo) ou `byte` (B, KB, MB). Même valeur, en base 1024.',
       table: { type: { summary: 'UiFileSizeUnit' }, defaultValue: { summary: '"byte"' } },
     },
     removable: {
@@ -84,6 +84,30 @@ const meta: Meta<UiFileUploadList> = {
       description:
         'Rend cliquable le nom de chaque fichier envoyé ou enregistré (`completed`) : il émet `openRequest`. Jamais sur un envoi en cours ou en échec.',
       table: { type: { summary: 'boolean' }, defaultValue: { summary: 'false' } },
+    },
+    cancelable: {
+      control: { type: 'boolean' },
+      description:
+        'Pendant une vérification ou un envoi, une croix qui émet `cancelRequest` remplace la corbeille de la ligne. À faux, la corbeille reste et émet `removeRequest`.',
+      table: { type: { summary: 'boolean' }, defaultValue: { summary: 'true' } },
+    },
+    icons: {
+      control: false,
+      description:
+        "Icônes FontAwesome par rôle, en carte partielle (le reste garde sa valeur par défaut) : icône de tête par statut (`pending`, `completed` — par défaut `icon` —, `error`) et boutons d'action (`remove`, `cancel`). Par défaut : `error` = triangle-exclamation, `remove` = trash, `cancel` = xmark.",
+      table: {
+        type: { summary: 'Partial<UiFileUploadItemIcons>' },
+        defaultValue: { summary: '{}' },
+      },
+    },
+    actionLabels: {
+      control: false,
+      description:
+        "Noms accessibles des boutons d'action autres que la corbeille, par action, en carte partielle (texte brut : le nom du fichier est ajouté). Par défaut : `cancel` = « Annuler l'envoi ».",
+      table: {
+        type: { summary: 'Partial<UiFileUploadItemActionLabels>' },
+        defaultValue: { summary: '{}' },
+      },
     },
     showProgress: {
       control: { type: 'boolean' },
@@ -100,7 +124,7 @@ const meta: Meta<UiFileUploadList> = {
     fileActionsTemplate: {
       control: false,
       description:
-        'Actions supplémentaires sur chaque ligne, à côté de la corbeille (contexte : `{ $implicit: UiUploadFile, removeRequest, openRequest }`).',
+        'Actions supplémentaires sur chaque ligne, à côté de la corbeille (contexte : `{ $implicit: UiUploadFile, removeRequest, cancelRequest, openRequest }`).',
       table: { type: { summary: 'TemplateRef<unknown>' }, defaultValue: { summary: 'undefined' } },
     },
     ariaLabel: {
@@ -140,7 +164,10 @@ const meta: Meta<UiFileUploadList> = {
       control: false,
       description:
         "Statut affiché pendant que l'application vérifie un fichier (`checking`). Le nom du fichier est ajouté à ses noms accessibles.",
-      table: { type: { summary: 'string' }, defaultValue: { summary: '"Vérification du fichier…"' } },
+      table: {
+        type: { summary: 'string' },
+        defaultValue: { summary: '"Vérification du fichier…"' },
+      },
     },
     progressLabel: {
       control: false,
@@ -161,6 +188,12 @@ const meta: Meta<UiFileUploadList> = {
       control: false,
       description:
         "Le bouton de suppression d'une ligne a été activé : l'application retire le fichier.",
+      table: { type: { summary: 'UiUploadFile' } },
+    },
+    cancelRequest: {
+      control: false,
+      description:
+        "La croix d'une ligne en vérification ou en envoi a été activée (`cancelable`) : l'application annule l'envoi (`remove()` de la zone pour un fichier de sa file).",
       table: { type: { summary: 'UiUploadFile' } },
     },
   },
@@ -195,7 +228,8 @@ export const WithActions: Story = {
     template: `
       <ui-file-upload-list [files]="files" [size]="size" [removable]="removable"
         [openable]="openable" [showTotal]="showTotal" [fileActionsTemplate]="actions"
-        (openRequest)="lastOpened = $event.name" (removeRequest)="files = without(files, $event)" />
+        (openRequest)="lastOpened = $event.name" (removeRequest)="files = without(files, $event)"
+        (cancelRequest)="files = without(files, $event)" />
       <ng-template #actions let-f let-open="openRequest">
         @if (f.status === 'completed') {
           <button type="button" class="sb-see" (click)="open(f)">Voir</button>

@@ -30,6 +30,44 @@ export interface UiUploadFile {
   error?: string;
 }
 
+/**
+ * Icons of a file row (`ui-file-upload-item`), by role — FontAwesome names. An input takes a
+ * partial map: a role left out keeps its default (`UI_FILE_UPLOAD_ITEM_ICONS`).
+ */
+export interface UiFileUploadItemIcons {
+  /** Leading icon of a file waiting for its upload; defaults to the row's `icon`. */
+  pending?: string;
+  /** Leading icon of a sent or stored file; defaults to the row's `icon`. */
+  completed?: string;
+  /** Leading icon of a failed file. */
+  error: string;
+  /** Remove button. */
+  remove: string;
+  /** Cancel button, while the file is checked or uploaded. */
+  cancel: string;
+}
+
+/** Default icons of a file row. */
+export const UI_FILE_UPLOAD_ITEM_ICONS: UiFileUploadItemIcons = {
+  error: 'triangle-exclamation',
+  remove: 'trash',
+  cancel: 'xmark',
+};
+
+/**
+ * Accessible names of a row's action buttons, by action — raw text, the file name is appended
+ * (as with `removeAriaLabel`). An input takes a partial map: an action left out keeps its default.
+ */
+export interface UiFileUploadItemActionLabels {
+  /** Cancel button, while the file is checked or uploaded. */
+  cancel: string;
+}
+
+/** Default accessible names of a row's action buttons. */
+export const UI_FILE_UPLOAD_ITEM_ACTION_LABELS: UiFileUploadItemActionLabels = {
+  cancel: "Annuler l'envoi",
+};
+
 /** A file picked in the browser (selector, drop or `add()`): it always carries its `File`. */
 export type UiLocalUploadFile = UiUploadFile & { readonly file: File };
 

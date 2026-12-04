@@ -2,7 +2,13 @@ import { booleanAttribute, Component, computed, input, output, TemplateRef } fro
 import { NgTemplateOutlet } from '@angular/common';
 import { formatLabel } from '@4sh/ui-kit/forms';
 import { UiFileUploadItem } from './ui-file-upload-item';
-import { formatFileSize, UiFileSizeUnit, UiUploadFile } from './ui-file-upload.model';
+import {
+  formatFileSize,
+  UiFileSizeUnit,
+  UiFileUploadItemActionLabels,
+  UiFileUploadItemIcons,
+  UiUploadFile,
+} from './ui-file-upload.model';
 
 export type UiFileUploadListSize = 'default' | 'small';
 
@@ -28,15 +34,19 @@ export class UiFileUploadList {
   size = input<UiFileUploadListSize>('default');
   /** Unit of the rows' sizes and of the total: `octet` (o, Ko, Mo) or `byte` (B, KB, MB). */
   sizeUnit = input<UiFileSizeUnit>('byte');
-  /** Whether each row shows its remove button. */
+  /** Whether each row shows its remove button (while uploading, only if rows are not `cancelable`). */
   removable = input(true, { transform: booleanAttribute });
+  /** While a file is checked or uploaded, a cancel button emitting `cancelRequest` stands in for its remove button. */
+  cancelable = input(true, { transform: booleanAttribute });
+  /** Icons of the rows by role (leading icon per status, action buttons): a partial map. */
+  icons = input<Partial<UiFileUploadItemIcons>>({});
   /** Makes the name of each sent or stored file (`completed`) a button emitting `openRequest`. */
   openable = input(false, { transform: booleanAttribute });
   /** Whether uploading rows show their percentage and progress bar (off when the app has no progress to report). */
   showProgress = input(true, { transform: booleanAttribute });
   /** Show the file count and total size under the list, failed files left out. */
   showTotal = input(false, { transform: booleanAttribute });
-  /** Extra actions on each row, next to its remove button (context: `{ $implicit: UiUploadFile, removeRequest, openRequest }`). */
+  /** Extra actions on each row, next to its remove button (context: `{ $implicit: UiUploadFile, removeRequest, cancelRequest, openRequest }`). */
   fileActionsTemplate = input<TemplateRef<unknown>>();
 
   /** Accessible name of the list. */
@@ -47,6 +57,8 @@ export class UiFileUploadList {
   openLabel = input<string>('Ouvrir {0}');
   /** Accessible name of a remove button (raw text — the file name is appended). */
   removeAriaLabel = input<string>('Supprimer le fichier');
+  /** Accessible names of the rows' other action buttons, by action (raw text, the file name is appended). */
+  actionLabels = input<Partial<UiFileUploadItemActionLabels>>({});
   /** Fallback error text when a failed file carries no message. */
   failedLabel = input<string>('Échec');
   /** Accessible name of a row's upload spinner — `{0}` is the file name. */
@@ -60,16 +72,14 @@ export class UiFileUploadList {
   openRequest = output<UiUploadFile>();
   /** A row's remove button was activated: the app removes the file (nothing is removed yet). */
   removeRequest = output<UiUploadFile>();
+  /** A row's cancel button was activated (file checked or uploaded): the app cancels the upload. */
+  cancelRequest = output<UiUploadFile>();
 
   /** @ignore File count and total size, failed files left out (they are stored nowhere). */
   protected readonly totalSummary = computed(() => {
     const counted = this.files().filter((f) => f.status !== 'error');
     const size = counted.reduce((sum, f) => sum + f.size, 0);
-    return formatLabel(
-      this.totalLabel(),
-      counted.length,
-      formatFileSize(size, this.sizeUnit()),
-    );
+    return formatLabel(this.totalLabel(), counted.length, formatFileSize(size, this.sizeUnit()));
   });
 
   /** @ignore */
@@ -82,6 +92,8 @@ export class UiFileUploadList {
   // --- Bound refs for the actions template (stable identities) ---------
   /** @ignore */ protected readonly removeRequestFn = (f: UiUploadFile): void =>
     this.removeRequest.emit(f);
+  /** @ignore */ protected readonly cancelRequestFn = (f: UiUploadFile): void =>
+    this.cancelRequest.emit(f);
   /** @ignore */ protected readonly openRequestFn = (f: UiUploadFile): void =>
     this.openRequest.emit(f);
 }

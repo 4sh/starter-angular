@@ -501,6 +501,7 @@
   --ui-file-upload-item-media-size-small:              2rem;
   --ui-file-upload-item-progress-height:               var(--stroke-default);
   // Espacements
+  --ui-file-upload-item-action-padding:                var(--units-2xs);
   --ui-file-upload-item-gap:                           var(--units-md);
   --ui-file-upload-item-gap-small:                     var(--units-sm);
   --ui-file-upload-item-infos-gap:                     var(--units-2xs);
@@ -509,13 +510,12 @@
   --ui-file-upload-item-padding-x-small:               var(--units-md);
   --ui-file-upload-item-padding-y:                     var(--units-md);
   --ui-file-upload-item-padding-y-small:               var(--units-sm);
-  --ui-file-upload-item-remove-padding:                var(--units-2xs);
   // Bordures & rayons
+  --ui-file-upload-item-action-radius:                 var(--radius-sm);
   --ui-file-upload-item-focus-ring-width:              var(--ui-focus-ring-width, var(--units-2xs));
   --ui-file-upload-item-name-radius:                   var(--radius-xs);
   --ui-file-upload-item-radius:                        var(--radius-lg);
   --ui-file-upload-item-radius-small:                  var(--radius-md);
-  --ui-file-upload-item-remove-radius:                 var(--radius-sm);
   --ui-file-upload-item-stroke-width:                  var(--ui-control-stroke-width, var(--stroke-default));
   --ui-file-upload-item-thumb-radius:                  var(--radius-sm);
   // Typographie
@@ -527,6 +527,9 @@
   --ui-file-upload-item-name-font-size-small:          var(--size-typography-text-md);
   --ui-file-upload-item-name-weight:                   var(--weight-bold);
   // Couleurs
+  --ui-file-upload-item-action-color:                  var(--form-high-content-default);
+  --ui-file-upload-item-action-color-hover:            var(--global-text-default);
+  --ui-file-upload-item-action-focus-ring-color:       var(--form-high-stroke-focused);
   --ui-file-upload-item-color:                         var(--form-high-content-default);
   --ui-file-upload-item-color-error:                   var(--form-error-content-default);
   --ui-file-upload-item-name-color:                    var(--actions-low-content-default);
@@ -534,9 +537,6 @@
   --ui-file-upload-item-name-focus-ring-color:         var(--form-high-stroke-focused);
   --ui-file-upload-item-progress-color:                var(--global-text-default);
   --ui-file-upload-item-progress-surface:              var(--form-high-surface-hover);
-  --ui-file-upload-item-remove-color:                  var(--form-high-content-default);
-  --ui-file-upload-item-remove-color-hover:            var(--global-text-default);
-  --ui-file-upload-item-remove-focus-ring-color:       var(--form-high-stroke-focused);
   --ui-file-upload-item-stroke:                        var(--form-high-stroke-default);
   --ui-file-upload-item-stroke-error:                  var(--informative-errorhigh-stroke-default);
   --ui-file-upload-item-surface:                       var(--form-high-surface-default);

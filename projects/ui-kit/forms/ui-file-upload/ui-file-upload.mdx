@@ -80,6 +80,7 @@ comme id de ligne.
 <ui-file-upload-list
   [files]="files()" [openable]="true" [showTotal]="true"
   (openRequest)="preview($event)" (removeRequest)="onRemove($event)"
+  (cancelRequest)="upload().remove($event)"
 />
 ```
 
@@ -104,6 +105,10 @@ onRemove(file: UiUploadFile): void {
   file et sort par `uploaded`, au statut `completed`, avec son `File` mais sans aperçu (son
   object URL est révoqué). Ajoutez-le à votre liste dans le même gestionnaire : aucune ligne
   n'apparaît en double, il n'y a rien à synchroniser.
+- **Annulation** : pendant une vérification ou un envoi, la ligne propose une croix au lieu de
+  la corbeille ; elle émet `cancelRequest`, que l'application relie à `remove()` (qui
+  interrompt l'envoi intégré). `[cancelable]="false"` garde la corbeille, qui émet
+  `removeRequest`.
 - **Échecs** : un fichier en échec reste dans la file jusqu'à ce qu'on le retire
   (`remove()`, `clear()`). `remove()` ignore un fichier que la file ne détient pas.
 - **Limites** : `fileLimit` et `maxTotalSize` comptent les fichiers déjà détenus par

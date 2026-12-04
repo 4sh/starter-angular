@@ -14,6 +14,7 @@ import {
   formatFileSize,
   storedUploadFile,
   UiFileSizeUnit,
+  UiFileUploadItemIcons,
   UiStoredFile,
   UiUploadErrorEvent,
   UiUploadEvent,
@@ -63,9 +64,12 @@ class UploadHost {
       [showTotal]="true"
       [showProgress]="showProgress()"
       [sizeUnit]="sizeUnit()"
+      [cancelable]="cancelable()"
+      [icons]="icons()"
       [fileActionsTemplate]="actions"
       (openRequest)="opened.push($event)"
       (removeRequest)="removed.push($event)"
+      (cancelRequest)="canceled.push($event)"
     />
     <ng-template #actions let-file>
       <button type="button" class="see">Voir {{ file.name }}</button>
@@ -75,6 +79,9 @@ class ListHost {
   readonly files = signal<UiUploadFile[]>([]);
   readonly showProgress = signal(true);
   readonly sizeUnit = signal<UiFileSizeUnit>('byte');
+  readonly cancelable = signal(true);
+  readonly icons = signal<Partial<UiFileUploadItemIcons>>({});
+  readonly canceled: UiUploadFile[] = [];
   readonly opened: UiUploadFile[] = [];
   readonly removed: UiUploadFile[] = [];
 }
@@ -330,9 +337,55 @@ describe('UiFileUploadList — the app list (FSHSP-274)', () => {
       'Voir contrat.pdf',
     ]);
 
-    query<HTMLButtonElement>(fixture, '.ui-file-upload-item-remove')[0].click();
+    query<HTMLButtonElement>(fixture, '.ui-file-upload-item-action._remove')[0].click();
     await flush(fixture);
     expect(host.removed.map((f) => f.id)).toEqual(['srv-1']);
+  });
+});
+
+// --- The action of each stage (FSHSP-282) ---------------------------------
+describe('UiFileUploadItem — an action per stage (FSHSP-282)', () => {
+  const uploading: UiUploadFile = {
+    id: 'up-1',
+    name: 'envoi.pdf',
+    size: 40,
+    type: '',
+    status: 'uploading',
+    progress: 30,
+  };
+  const actions = (fixture: ComponentFixture<unknown>) =>
+    query<HTMLButtonElement>(fixture, '.ui-file-upload-item-action').map((b) =>
+      b.getAttribute('aria-label'),
+    );
+
+  it('offers a cancel button instead of the trash while uploading, and emits cancelRequest', async () => {
+    const { fixture, host } = await setupList([uploading, storedUploadFile(CONTRACT)]);
+    expect(actions(fixture)).toEqual([
+      "Annuler l'envoi : envoi.pdf",
+      'Supprimer le fichier : contrat.pdf',
+    ]);
+
+    query<HTMLButtonElement>(fixture, '.ui-file-upload-item-action._cancel')[0].click();
+    await flush(fixture);
+    expect(host.canceled.map((f) => f.id)).toEqual(['up-1']);
+    expect(host.removed).toEqual([]);
+  });
+
+  it('keeps the trash while uploading when not cancelable', async () => {
+    const { fixture, host } = await setupList([uploading]);
+    host.cancelable.set(false);
+    await flush(fixture);
+    expect(actions(fixture)).toEqual(['Supprimer le fichier : envoi.pdf']);
+  });
+
+  it('takes its icons from a partial map, by status and by action', async () => {
+    const { fixture, host } = await setupList([storedUploadFile(CONTRACT)]);
+    host.icons.set({ completed: 'file-circle-check', remove: 'xmark' });
+    await flush(fixture);
+    const names = query(fixture, 'ui-icon i').map((el) => el.className);
+    expect(names.some((c) => c.includes('fa-file-circle-check'))).toBe(true);
+    expect(names.some((c) => c.includes('fa-xmark'))).toBe(true);
+    expect(names.some((c) => c.includes('fa-trash'))).toBe(false);
   });
 });
 

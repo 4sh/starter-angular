@@ -18,6 +18,19 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ### Changed
 
+- ⚠️ **`ui-file-upload-item` et `-list` : l'action suit l'étape de l'envoi** (FSHSP-282).
+  Pendant une vérification ou un envoi, une croix « Annuler l'envoi » remplace la corbeille et
+  émet `cancelRequest` (`cancelable`, vrai par défaut) ; la corbeille revient ensuite. Les
+  icônes se règlent par une carte partielle `icons` (icône de tête par statut, boutons) et les
+  noms accessibles des nouveaux boutons par `actionLabels`. **Migration** :
+  - reliez `(cancelRequest)` comme l'annulation d'un envoi — pour un fichier de la file de la
+    zone, `(cancelRequest)="upload.remove($event)"` — ou gardez la corbeille pendant l'envoi
+    avec `[cancelable]="false"` ;
+  - hooks des boutons de la ligne : `--ui-file-upload-item-remove-*` →
+    `--ui-file-upload-item-action-*` (`padding`, `radius`, `color`, `color-hover`,
+    `focus-ring-color`) ; classe `.ui-file-upload-item-remove` →
+    `.ui-file-upload-item-action._remove`.
+
 - ⚠️ **`ui-file-upload-list` et `ui-file-upload-item` : les sorties deviennent des demandes**
   (FSHSP-277). `remove` et `open` portaient presque les noms de la méthode `remove()` et de la
   sortie `removed` de la zone, et une confusion compilait sans erreur : Angular prend une

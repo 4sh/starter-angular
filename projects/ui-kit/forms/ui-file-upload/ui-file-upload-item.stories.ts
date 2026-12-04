@@ -53,7 +53,7 @@ const meta: Meta<UiFileUploadItem> = {
       control: { type: 'inline-radio' },
       options: ['octet', 'byte'],
       description:
-        "Unité de la taille affichée : `octet` (o, Ko, Mo) ou `byte` (B, KB, MB). Même valeur, en base 1024.",
+        'Unité de la taille affichée : `octet` (o, Ko, Mo) ou `byte` (B, KB, MB). Même valeur, en base 1024.',
       table: { type: { summary: 'UiFileSizeUnit' }, defaultValue: { summary: '"byte"' } },
     },
     removable: {
@@ -65,6 +65,30 @@ const meta: Meta<UiFileUploadItem> = {
       description:
         "Rend le nom du fichier cliquable : il émet `openRequest`. Seulement sur un fichier envoyé ou enregistré (`completed`), jamais en cours d'envoi ou en échec.",
       table: { type: { summary: 'boolean' }, defaultValue: { summary: 'false' } },
+    },
+    cancelable: {
+      control: { type: 'boolean' },
+      description:
+        'Pendant une vérification ou un envoi, une croix qui émet `cancelRequest` remplace la corbeille. À faux, la corbeille reste et émet `removeRequest`.',
+      table: { type: { summary: 'boolean' }, defaultValue: { summary: 'true' } },
+    },
+    icons: {
+      control: false,
+      description:
+        "Icônes FontAwesome par rôle, en carte partielle (le reste garde sa valeur par défaut) : icône de tête par statut (`pending`, `completed` — par défaut `icon` —, `error`) et boutons d'action (`remove`, `cancel`). Par défaut : `error` = triangle-exclamation, `remove` = trash, `cancel` = xmark.",
+      table: {
+        type: { summary: 'Partial<UiFileUploadItemIcons>' },
+        defaultValue: { summary: '{}' },
+      },
+    },
+    actionLabels: {
+      control: false,
+      description:
+        "Noms accessibles des boutons d'action autres que la corbeille, par action, en carte partielle (texte brut : le nom du fichier est ajouté). Par défaut : `cancel` = « Annuler l'envoi ».",
+      table: {
+        type: { summary: 'Partial<UiFileUploadItemActionLabels>' },
+        defaultValue: { summary: '{}' },
+      },
     },
     showProgress: {
       control: { type: 'boolean' },
@@ -107,7 +131,10 @@ const meta: Meta<UiFileUploadItem> = {
       control: false,
       description:
         "Statut affiché pendant que l'application vérifie le fichier (`checking`). Le nom du fichier est ajouté à ses noms accessibles.",
-      table: { type: { summary: 'string' }, defaultValue: { summary: '"Vérification du fichier…"' } },
+      table: {
+        type: { summary: 'string' },
+        defaultValue: { summary: '"Vérification du fichier…"' },
+      },
     },
     progressLabel: {
       control: false,
@@ -116,6 +143,24 @@ const meta: Meta<UiFileUploadItem> = {
         type: { summary: 'string' },
         defaultValue: { summary: '"Progression du téléversement de {0}"' },
       },
+    },
+    removeRequest: {
+      control: false,
+      description:
+        "La corbeille a été activée : l'application retire le fichier (rien n'est encore retiré).",
+      table: { type: { summary: 'UiUploadFile' } },
+    },
+    cancelRequest: {
+      control: false,
+      description:
+        "La croix a été activée pendant une vérification ou un envoi (`cancelable`) : l'application annule l'envoi.",
+      table: { type: { summary: 'UiUploadFile' } },
+    },
+    openRequest: {
+      control: false,
+      description:
+        "Le nom du fichier a été activé (`openable`, fichier `completed` uniquement) : l'application ouvre le fichier.",
+      table: { type: { summary: 'UiUploadFile' } },
     },
   },
   args: { size: 'default', removable: true },
@@ -128,7 +173,10 @@ export const Default: Story = { args: { file: sample('rapport-annuel.pdf', 2_621
 
 export const Small: Story = { args: { size: 'small', file: sample('note.txt', 4096) } };
 
-/** Pendant le téléversement : le marqueur bascule sur `ui-spinner` + barre de progression. */
+/**
+ * Pendant le téléversement : le marqueur bascule sur `ui-spinner` + barre de progression, et une
+ * croix (`cancelRequest`) remplace la corbeille.
+ */
 export const Uploading: Story = {
   args: { file: sample('video-demo.mp4', 18_400_000, 'uploading', { progress: 62 }) },
 };
@@ -180,6 +228,17 @@ export const Openable: Story = {
       </style>
     `,
   }),
+};
+
+/**
+ * Icônes par statut et par action (`icons`, carte partielle) : ici, un fichier envoyé porte une
+ * coche et la corbeille devient une croix.
+ */
+export const CustomIcons: Story = {
+  args: {
+    file: sample('contrat-signe.pdf', 1_258_291, 'completed'),
+    icons: { completed: 'file-circle-check', remove: 'xmark' },
+  },
 };
 
 /** Image avec vignette (object URL). */
