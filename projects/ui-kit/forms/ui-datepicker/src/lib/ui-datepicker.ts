@@ -20,7 +20,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
-import { NG_VALUE_ACCESSOR } from '@angular/forms';
+import { NG_VALIDATORS, NG_VALUE_ACCESSOR, ValidationErrors, Validator } from '@angular/forms';
 import { OverlayModule } from '@angular/cdk/overlay';
 import { dropdownOverlayPositions } from '@4sh/ui-kit/forms';
 import { CdkTrapFocus, FocusMonitor } from '@angular/cdk/a11y';
@@ -72,6 +72,20 @@ export type DatepickerValueType = 'date' | 'iso';
  * never a silent mix, so the consumer's own model type stays predictable in either mode.
  */
 export type DatepickerValue = Date | Date[] | string | string[] | null;
+/**
+ * Why the typed text is not a date, carried by the `invalidDate` validation error:
+ * - `incomplete`: a field is missing (`08/12`, a `range` with a single date),
+ * - `invalid`: the text names no date (`31/02/2026`, month `13`, or a custom `parseDate` that
+ *   returned `null`),
+ * - `unavailable`: a real date, but outside `minDate`/`maxDate` or in `disabledDates`.
+ */
+export type DatepickerInvalidDateReason = 'incomplete' | 'invalid' | 'unavailable';
+/** Context of the `invalidDate` validation error (`control.getError('invalidDate')`). */
+export interface DatepickerInvalidDate {
+  reason: DatepickerInvalidDateReason;
+  /** The text as typed, kept on screen so it can be fixed. */
+  text: string;
+}
 /** @ignore Internal calendar representation — the only shape `selectedDates`/`buildDay`/grid
  *  navigation ever see. `writeValue`/`commit` are the sole two conversion points to/from
  *  {@link DatepickerValue} (`Date` or ISO string depending on {@link DatepickerValueType}). */
@@ -182,9 +196,10 @@ function chunk<T>(items: readonly T[], size: number): T[][] {
   styleUrl: './ui-datepicker.scss',
   providers: [
     { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => UiDatepicker), multi: true },
+    { provide: NG_VALIDATORS, useExisting: forwardRef(() => UiDatepicker), multi: true },
   ],
 })
-export class UiDatepicker extends BaseFormField<DatepickerValue> implements OnInit {
+export class UiDatepicker extends BaseFormField<DatepickerValue> implements OnInit, Validator {
   /** Placeholder shown in the trigger when nothing is selected. */
   placeholder = input<string>();
   /** FontAwesome icon of the trigger's toggle button. */
@@ -250,7 +265,8 @@ export class UiDatepicker extends BaseFormField<DatepickerValue> implements OnIn
    * Allow typing the date directly in the trigger. **Default `true`** (FSHSP-118): a calendar
    * grid alone forces a screen-reader user through ~30 cells to pick a date, when typing it is
    * far faster — set `false` to force the grid-only path instead. The typed text is parsed on
-   * blur / `Enter`; an unparsable value reverts to the previously displayed one. When enabled
+   * blur / `Enter`; text that isn't a date stays on screen, the field holds `null` and the
+   * `invalidDate` validation error says why (FSHSP-290, see `validate`). When enabled
    * (and no custom `dateFormat`), the value is displayed in a numeric locale format so it
    * round-trips with typing.
    *
@@ -432,6 +448,11 @@ export class UiDatepicker extends BaseFormField<DatepickerValue> implements OnIn
   protected readonly minutes = signal(0);
   /** @ignore Raw text while the user edits the trigger (`allowInput`); `null` when not editing. */
   protected readonly typedValue = signal<string | null>(null);
+  /** @ignore Why the text last committed on blur/Enter isn't a date (see `validate`). Kept until
+   *  the next commit attempt, a valid live preview, or a value written by the form. */
+  private readonly typedError = signal<DatepickerInvalidDate | null>(null);
+  /** @ignore Set by the forms API: re-runs `validate` when `typedError` changes. */
+  private onValidatorChange: () => void = () => undefined;
   /** @ignore Date-based source of truth for all calendar/selection logic; `modelValue`
    *  (inherited) only ever carries the public value (`Date` or ISO string per `valueType`),
    *  written in lockstep. */
@@ -967,6 +988,7 @@ export class UiDatepicker extends BaseFormField<DatepickerValue> implements OnIn
 
   override writeValue(value: DatepickerValue): void {
     this.typedValue.set(null);
+    this.setTypedError(null);
     this.hoursDraft.set(null);
     this.minutesDraft.set(null);
     const wasEmpty = !this.firstSelectedFrom(this.internalValue() ?? null);
@@ -1153,10 +1175,13 @@ export class UiDatepicker extends BaseFormField<DatepickerValue> implements OnIn
   protected onTriggerInput(value: string): void {
     if (this.triggerReadonly()) return;
     const el = this.triggerInput()?.nativeInputElement();
-    // Written by the browser without focus: no blur/Enter will follow to commit it.
+    // Written by the browser without focus: no blur/Enter will follow to commit it. Unless it is
+    // the text already held: Chrome sends `change` before `blur`, focus already gone, and when
+    // that happens before the view refreshed `ui-input` takes the typed text for a fill.
     if (el && !hasFocus(el)) {
+      if (value === this.displayValue()) return;
       this.typedValue.set(value);
-      this.commitTyped();
+      this.commitTyped('revert');
       // A reverted fill renders the same text as before it, which the binding would skip.
       el.value = this.displayValue();
       return;
@@ -1198,11 +1223,8 @@ export class UiDatepicker extends BaseFormField<DatepickerValue> implements OnIn
     const first = Array.isArray(picked) ? picked[0] : picked;
     // Update the model (drives the selected-day highlight + live value) but keep
     // `typedValue` so `displayValue` still returns the raw text (no caret jump).
-    this.internalValue.set(picked);
-    const external = this.toExternalValue(picked);
-    this.modelValue.set(external ?? undefined);
-    this.emitChange(external);
-    this.valueChange.emit(external);
+    this.setTypedError(null);
+    this.writeModel(picked);
     this.viewDate.set(firstOfMonth(first));
     this.focusedDate.set(startOfDay(first));
   }
@@ -1276,9 +1298,13 @@ export class UiDatepicker extends BaseFormField<DatepickerValue> implements OnIn
     return !!node && !!this.triggerWrapperEl()?.nativeElement.contains(node);
   }
 
-  /** @ignore Parse and apply the typed text (single date, or `range`/`multiple` set — see
-   *  `parseTypedValue`); revert to the previous value if invalid. */
-  protected commitTyped(): void {
+  /**
+   * @ignore Parse and apply the typed text (single date, or `range`/`multiple` set — see
+   * `parseTypedValue`). Text that isn't a date stays on screen, the field holds `null` and
+   * `validate` reports why (FSHSP-290) — unless `invalid` is `'revert'`: a browser fill is not
+   * the user's typing, so a fill that isn't a date just goes back to the previous value.
+   */
+  protected commitTyped(invalid: 'keep' | 'revert' = 'keep'): void {
     if (this.triggerReadonly()) return;
     const raw = this.typedValue();
     if (raw === null) return; // untouched
@@ -1298,9 +1324,28 @@ export class UiDatepicker extends BaseFormField<DatepickerValue> implements OnIn
       if (!Array.isArray(picked)) this.dateSelect.emit(this.serializeValue(picked));
       this.viewDate.set(firstOfMonth(first));
       this.focusedDate.set(startOfDay(first));
+    } else if (invalid === 'revert') {
+      this.typedValue.set(null); // displayValue reformats the current value
     } else {
-      this.typedValue.set(null); // revert: displayValue reformats the current value
+      this.setTypedError({ reason: this.invalidDateReason(text), text });
+      if (this.hasValue()) this.writeModel(null);
     }
+  }
+
+  /** @ignore Why `text`, which `parseTypedValue` rejected, is not a date — first failing part. */
+  private invalidDateReason(text: string): DatepickerInvalidDateReason {
+    const mode = this.selectionMode();
+    const parts =
+      mode === 'single'
+        ? [text]
+        : this.splitTypedSegments(text, mode === 'range' ? RANGE_SEPARATOR : MULTIPLE_SEPARATOR);
+    for (const part of parts) {
+      if (!this.parseTyped(part)) return 'invalid';
+      const date = this.parseTyped(part, true);
+      if (!date) return 'incomplete';
+      if (this.isParsedDisabled(date)) return 'unavailable';
+    }
+    return mode === 'range' && parts.length > 2 ? 'invalid' : 'incomplete';
   }
 
   /**
@@ -1316,7 +1361,7 @@ export class UiDatepicker extends BaseFormField<DatepickerValue> implements OnIn
   /**
    * @ignore Parses typed text into whatever shape the current `selectionMode` commits: a single
    * `Date` for `single`, a `Date[]` for `range`/`multiple` (see `parseTypedMulti`). `null` means
-   * "not a complete, enabled value for this mode" — the caller reverts.
+   * "not a complete, enabled value for this mode" — see `invalidDateReason` for why.
    */
   private parseTypedValue(text: string, requireComplete: boolean): Date | Date[] | null {
     if (this.selectionMode() === 'single') {
@@ -1911,11 +1956,39 @@ export class UiDatepicker extends BaseFormField<DatepickerValue> implements OnIn
    *  `Date`/`Date[]`/`null` exactly as before — the ISO contract lives entirely in this method. */
   private commit(value: DatepickerDateValue): void {
     this.typedValue.set(null); // any committed value re-formats the trigger
-    this.internalValue.set(value ?? null);
-    const external = this.toExternalValue(value ?? null);
+    this.setTypedError(null);
+    this.writeModel(value ?? null);
+  }
+
+  /** @ignore Writes `value` to the model and the form, whatever the trigger shows. */
+  private writeModel(value: DatepickerDateValue): void {
+    this.internalValue.set(value);
+    const external = this.toExternalValue(value);
     this.modelValue.set(external ?? undefined);
     this.emitChange(external);
     this.valueChange.emit(external);
+  }
+
+  /** @ignore */
+  private setTypedError(error: DatepickerInvalidDate | null): void {
+    if (error === null && this.typedError() === null) return;
+    this.typedError.set(error);
+    this.onValidatorChange();
+  }
+
+  /**
+   * Angular `Validator` (reactive, template-driven and Signal Forms alike): `{ invalidDate }`
+   * while the text typed in the field isn't a date — see {@link DatepickerInvalidDate}. The
+   * field then holds `null`, and the message is the app's to give (`errorText`).
+   */
+  validate(): ValidationErrors | null {
+    const error = this.typedError();
+    return error ? { invalidDate: error } : null;
+  }
+
+  /** @ignore */
+  registerOnValidatorChange(fn: () => void): void {
+    this.onValidatorChange = fn;
   }
 
   /** @ignore Build a day-cell descriptor with its selection/range flags. */

@@ -1,10 +1,14 @@
-import { Component, signal } from '@angular/core';
+import { Component, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import type { Meta, StoryObj } from '@storybook/angular';
 import { applicationConfig, moduleMetadata } from '@storybook/angular';
 import { FormsModule } from '@angular/forms';
 import { FormField, form, required } from '@angular/forms/signals';
-import { UiDatepicker } from '@4sh/ui-kit/forms/ui-datepicker';
+import {
+  DatepickerInvalidDate,
+  DatepickerInvalidDateReason,
+  UiDatepicker,
+} from '@4sh/ui-kit/forms/ui-datepicker';
 import { UiButton } from '@4sh/ui-kit/actions/ui-button';
 import { UiIcon, UiIconFamilyScope, provideUiIconFamilies } from '@4sh/ui-kit/base/ui-icon';
 
@@ -881,6 +885,7 @@ export const SmartPosition: Story = {
         label="Date de naissance"
         locale="fr-FR"
         placeholder="jj/mm/aaaa"
+        [errorText]="errorText()"
       />
       <code
         >value = {{ (birth().value() | date: 'dd/MM/yyyy') ?? 'null' }} · valid =
@@ -894,6 +899,20 @@ class SignalFormsDemo {
   protected readonly model = signal<Date | null>(null);
   protected readonly birth = form(this.model, (path) => {
     required(path);
+  });
+  // Les messages appartiennent à l'application : le composant ne donne que l'erreur
+  // `invalidDate` et sa raison (FSHSP-290). Tapez "0812", "31022026", puis quittez le champ.
+  private readonly invalidDateMessages: Record<DatepickerInvalidDateReason, string> = {
+    incomplete: 'Date incomplète. Saisissez-la au format JJ/MM/AAAA.',
+    invalid: "Cette date n'existe pas. Vérifiez le jour et le mois.",
+    unavailable: "Cette date n'est pas disponible.",
+  };
+  protected readonly errorText = computed(() => {
+    const errors = this.birth().errors();
+    const invalidDate = errors.find((e) => e.kind === 'invalidDate') as
+      { context?: DatepickerInvalidDate } | undefined;
+    if (invalidDate?.context) return this.invalidDateMessages[invalidDate.context.reason];
+    return errors.some((e) => e.kind === 'required') ? 'La date est obligatoire.' : undefined;
   });
 }
 

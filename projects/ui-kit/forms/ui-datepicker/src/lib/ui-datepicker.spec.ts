@@ -413,15 +413,117 @@ describe('UiDatepicker — keyboard entry (FSHSP-118, FSHSP-289)', () => {
   });
 
   describe('rule 3: values are only checked on blur', () => {
-    it('keeps an impossible month while typing, and reverts it on blur', async () => {
+    it('keeps an impossible month while typing', async () => {
       const { input, fixture, host } = await setup();
       // The old mask dropped the 3 without a word: "08/1".
       await typeKeys(input, '0813', fixture);
       expect(input.value).toBe('08/13');
-      await typeKeys(input, '2026', fixture);
+      expect(host.control.errors).toBeNull();
+    });
+  });
+
+  // FSHSP-290: an invalid date used to be reverted without a word, leaving the app with an empty
+  // field it couldn't tell from a field never filled.
+  describe('a typed text that is not a date is reported to the form', () => {
+    it('reports a missing field as incomplete, and keeps the text', async () => {
+      const { input, fixture, host } = await setup();
+      await typeKeys(input, '0812', fixture);
       await blur(input, fixture);
-      expect(input.value).toBe('');
+      expect(input.value).toBe('08/12');
       expect(host.control.value).toBeNull();
+      expect(host.control.getError('invalidDate')).toEqual({ reason: 'incomplete', text: '08/12' });
+    });
+
+    it('reports a date that does not exist as invalid', async () => {
+      const { input, fixture, host } = await setup();
+      await typeKeys(input, '31022026', fixture);
+      await blur(input, fixture);
+      expect(input.value).toBe('31/02/2026');
+      expect(host.control.getError('invalidDate')).toEqual({
+        reason: 'invalid',
+        text: '31/02/2026',
+      });
+    });
+
+    it('reports a date outside minDate as unavailable', async () => {
+      await TestBed.configureTestingModule({
+        imports: [DatepickerDefaultViewHost],
+      }).compileComponents();
+      const fixture = TestBed.createComponent(DatepickerDefaultViewHost);
+      fixture.componentInstance.minDate = new Date(2026, 0, 1);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const input = fixture.nativeElement.querySelector(
+        'input.ui-input-native',
+      ) as HTMLInputElement;
+      await typeKeys(input, '08122025', fixture);
+      await blur(input, fixture);
+      expect(fixture.componentInstance.control.getError('invalidDate')?.reason).toBe('unavailable');
+    });
+
+    it('replaces the date it was typed over with null', async () => {
+      const { input, fixture, host } = await setup(new Date(2026, 6, 8));
+      input.focus();
+      input.setSelectionRange(0, input.value.length);
+      await typeKeys(input, '0812', fixture);
+      await blur(input, fixture);
+      expect(host.control.value).toBeNull();
+      expect(host.control.hasError('invalidDate')).toBe(true);
+      expect(input.getAttribute('aria-invalid')).toBe('true');
+    });
+
+    it('clears the error once the text is fixed and committed', async () => {
+      const { input, fixture, host } = await setup();
+      await typeKeys(input, '0812', fixture);
+      await blur(input, fixture);
+      await typeKeys(input, '2026', fixture);
+      expect(host.control.hasError('invalidDate')).toBe(true); // still the blur's verdict
+      await blur(input, fixture);
+      expect(host.control.errors).toBeNull();
+      expect(host.control.value).toEqual(new Date(2026, 11, 8));
+    });
+
+    it('clears the error when the form writes a value', async () => {
+      const { input, fixture, host } = await setup();
+      await typeKeys(input, '0812', fixture);
+      await blur(input, fixture);
+      host.control.setValue(new Date(2026, 6, 8));
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(host.control.errors).toBeNull();
+      expect(input.value).toBe('08/07/2026');
+    });
+
+    it('keeps the text when the field is left before the view refreshed', async () => {
+      const { input, fixture, host } = await setup();
+      await typeKeys(input, '081', fixture);
+      // The last digit, then Tab at once: Chrome sends `change` (focus already gone) before any
+      // change detection — the field's text then differs from the one last rendered, which
+      // `ui-input` reads as a browser fill, and a fill that isn't a date is reverted.
+      input.value = '08/12';
+      input.setSelectionRange(5, 5);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      const active = Object.getOwnPropertyDescriptor(Document.prototype, 'activeElement')!;
+      Object.defineProperty(document, 'activeElement', {
+        configurable: true,
+        get: () => document.body,
+      });
+      try {
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      } finally {
+        delete (document as { activeElement?: Element }).activeElement;
+      }
+      expect(Object.getOwnPropertyDescriptor(Document.prototype, 'activeElement')).toEqual(active);
+      await blur(input, fixture);
+      expect(input.value).toBe('08/12');
+      expect(host.control.getError('invalidDate')?.reason).toBe('incomplete');
+    });
+
+    it('reports a range with a single date as incomplete', async () => {
+      const { input, fixture, host } = await setupRange();
+      await typeKeys(input, '08072026', fixture);
+      await blur(input, fixture);
+      expect(host.control.getError('invalidDate')?.reason).toBe('incomplete');
     });
   });
 

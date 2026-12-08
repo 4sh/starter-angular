@@ -16,6 +16,27 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ## [Unreleased]
 
+### Added
+
+- **`ui-datepicker` : erreur de validation `invalidDate`** (FSHSP-290). Une date tapée qui
+  n'en forme pas une est signalée au formulaire (réactifs, template-driven, Signal Forms) avec
+  sa raison — `incomplete`, `invalid` ou `unavailable` — et le texte saisi. Les types
+  `DatepickerInvalidDate` et `DatepickerInvalidDateReason` sont exportés. Les messages restent à
+  l'application, via `errorText`.
+
+### Changed
+
+- ⚠️ **`ui-datepicker` : une date tapée invalide n'est plus annulée au blur** (FSHSP-290). Le
+  texte reste affiché, la valeur passe à `null` et l'erreur `invalidDate` est posée ; avant, le
+  champ revenait en silence à la valeur précédente. **Migration** : affichez un message pour
+  `invalidDate` (voir la doc, « Date saisie invalide »). Le remplissage automatique du navigateur
+  garde l'ancien comportement.
+
+### Deprecated
+
+- **`autoFormatSegments`** (`@4sh/ui-kit/forms`) : plus utilisé par le kit depuis FSHSP-289,
+  sera retiré dans une prochaine version mineure.
+
 ### Fixed
 
 - **`ui-datepicker` : la saisie clavier ne réécrit plus le champ** (FSHSP-289). Le « / »
@@ -24,11 +45,6 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
   (`8/12/2026` donnait `12/02/6`). Le séparateur arrive désormais avec le chiffre suivant
   (`08` puis `1` → `08/1`), chaque segment garde sa taille, et les valeurs ne sont vérifiées
   qu'au blur et sur Entrée.
-
-### Deprecated
-
-- **`autoFormatSegments`** (`@4sh/ui-kit/forms`) : plus utilisé par le kit depuis FSHSP-289,
-  sera retiré dans une prochaine version mineure.
 
 ## [0.19.0] - 2026-12-04
 
