@@ -638,8 +638,8 @@ export const ShowOnFocus: Story = {
   },
 };
 
-// Saisie assistée en MonthPicker (view="month") : le masque n'a que 2 segments (mois/année,
-// le jour étant hors sujet dans cette vue) — exerce le chemin "99/9999" de typingSlots.
+// Saisie assistée en MonthPicker (view="month") : 2 segments seulement (mois/année, le jour
+// étant hors sujet dans cette vue) — exerce le gabarit "mm/aaaa" de typingTemplate.
 export const AutoFormattedInputMonthPicker: Story = {
   render: story(),
   args: {
@@ -652,8 +652,8 @@ export const AutoFormattedInputMonthPicker: Story = {
   },
 };
 
-// Saisie assistée avec heure (allowInput + showTime) : le masque couvre aussi HH:MM, sans
-// tronquer les chiffres d'heure/minute tapés à la suite de la date (typingSlots).
+// Saisie assistée avec heure (allowInput + showTime) : le gabarit couvre aussi HH:MM
+// (typingTemplate).
 export const EditableInputWithTime: Story = {
   render: story(sample),
   args: {
@@ -666,7 +666,7 @@ export const EditableInputWithTime: Story = {
   },
 };
 
-// Même cas en 12h : le masque ajoute un segment lettres pour AM/PM ("aa").
+// Même cas en 12h : le gabarit ajoute un segment lettres pour AM/PM.
 export const EditableInputWithTime12h: Story = {
   render: story(sample),
   args: {
@@ -757,8 +757,8 @@ export const Range: Story = {
 
 // Saisie clavier en mode range (FSHSP-118) : les deux dates dans le même champ, séparées par
 // " - ". Le clic dans la grille continue de fonctionner exactement comme avant (voir `Range`) —
-// la saisie clavier ne fait que s'y ajouter. Pas de masque auto-"/" ici (voir doc `allowInput`) :
-// texte libre, parsé au blur/Entrée uniquement.
+// la saisie clavier ne fait que s'y ajouter, avec les mêmes règles de frappe qu'en single
+// (voir doc `allowInput`).
 export const RangeTypedInput: Story = {
   render: (args) => ({
     props: {

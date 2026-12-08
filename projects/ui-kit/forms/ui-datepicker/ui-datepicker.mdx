@@ -182,8 +182,7 @@ la dernière valeur affichée. `↓` ouvre le panneau et entre dans la grille. M
 > (FSHSP-180). L'icône calendrier, `↓` et le clavier l'ouvrent. Le panneau est un overlay avec un
 > backdrop permanent : tant qu'il est ouvert, il avale les clics suivants sur le champ — le
 > premier clic posait le curseur, le suivant perdait le focus sans le déplacer, donc corriger un
-> seul segment à la souris était impossible. L'ouverture commite aussi le texte tapé en direct
-> (`previewTyped`), ce qui désarmait le masque auto-"/" en cours de frappe.
+> seul segment à la souris était impossible.
 >
 > Le clic continue d'ouvrir le panneau quand le champ **n'est pas saisissable** (`allowInput` à
 > `false`, `readonly`, `timeOnly` — le champ y tient le rôle du bouton), quand
@@ -193,39 +192,39 @@ la dernière valeur affichée. `↓` ouvre le panneau et entre dans la grille. M
 `allowInput` est **sans effet** en `timeOnly` (pas de parseur/formatteur dédié à une heure
 seule) : le champ y reste toujours en lecture seule.
 
-Quand `showTime` est actif (hors `timeOnly`), le masque couvre aussi les segments heure/minute
-(et AM/PM en `hourFormat="12"`) : `allowInput` reste utilisable pour taper la date **et** l'heure
-d'une traite — en mode `single` uniquement (voir plus bas pour `range`/`multiple`, qui n'en
-profitent pas encore).
-
 Quand `allowInput` est actif (et sans `dateFormat` custom), la valeur s'affiche au **format
 numérique** de la locale (ex. `08/07/2026`) pour un aller-retour fiable avec le parser.
 
-Les séparateurs **"/" s'insèrent automatiquement pendant la frappe**, dès qu'un segment (jour,
-mois) est complet — même principe qu'un champ de date d'expiration de carte bancaire (`0812…` →
-`08/12…`). Le segment année reste volontairement libre (pas de "/" forcé après 2 ou 4 chiffres) :
-la validation stricte a lieu au parsing (blur/Entrée), pas dans ce masque cosmétique. Ce
-comportement partage son moteur avec [`ui-input-mask`](?path=/docs/components-ui-forms-ui-input-mask--docs)
-(`mask-engine.ts`) et se désactive automatiquement dès qu'un `parseDate` custom est fourni (un
-format non numérique rendrait l'auto-slash faux).
+### Règles de frappe
 
-> **L'auto-"/" ne s'applique que pour construire une date depuis un champ vide** (FSHSP-118) : dès
-> qu'une valeur existe (saisie complétée, ou déjà présente au chargement), il se désactive et la
-> frappe redevient un champ texte ordinaire, sans reformatage en direct — seul le parsing au
-> blur/Entrée s'applique. Cette bascule est nécessaire : le masque re-dérive l'intégralité du texte
-> à chaque frappe depuis le flux de chiffres, ce qui n'a de sens que pour une construction
-> séquentielle (taper vers l'avant, ou supprimer depuis la fin) — corriger un segment déjà valide
-> en le retapant sur place (ex. cliquer dans le mois pour le seul corriger) redevient alors une
-> édition de texte tout à fait normale plutôt que de rejouer ce re-dérivage. Le masque se
-> réactive de lui-même dès que le champ se lit vide (`null`) — y compris en le vidant à la main
-> puis en retapant aussitôt, sans passer par un blur ou par la croix : le vidage est commité dès
-> que le texte lu est vide, pas seulement au blur/Entrée.
->
-> **Même mise en retrait dès qu'une frappe n'a pas lieu en fin de texte** (FSHSP-179), avant même
-> qu'une valeur existe : corriger le mois d'une date en cours de frappe re-découpait le flux de
-> chiffres et décalait tout ce qui suit (« 08/07/2026 » → « 08/12/026 », l'année perdant un
-> chiffre). Le masque cède la place pour le reste de la saisie — texte libre, parsé au
-> blur/Entrée.
+La frappe suit **trois règles, sans exception** (FSHSP-289), qu'une date soit déjà choisie ou
+non, panneau ouvert ou fermé :
+
+1. **Le texte déjà tapé n'est jamais réécrit.** Le séparateur arrive avec le chiffre qui en a
+   besoin : `08` reste `08`, puis `1` donne `08/1`. Aucun « / » n'attend devant le curseur :
+   `Retour arrière` efface un caractère à la fois, séparateurs compris. Un « / » tapé à la main
+   ferme le segment (`8/12/2026` est accepté tel quel).
+2. **Chaque segment a une taille maximale** (2/2/4). En fin de texte, un chiffre de trop passe au
+   segment suivant ; ailleurs, ou après l'année, il est refusé. Remplacer un segment sur place
+   (sélectionner le mois, taper `1`) ne décale jamais les autres.
+3. **Les valeurs ne sont vérifiées qu'au blur et sur Entrée.** Pendant la frappe, aucun chiffre
+   n'est écarté : `81` ou un mois `13` restent affichés, puis la saisie invalide revient à la
+   dernière valeur affichée.
+
+| Frappe                               | Affiché       | Au blur         |
+| ------------------------------------ | ------------- | --------------- |
+| `8`                                  | `8`           | —               |
+| `081`                                | `08/1`        | —               |
+| `8/12/2026`                          | `8/12/2026`   | `08/12/2026`    |
+| `081220261`                          | `08/12/2026`  | `08/12/2026`    |
+| `08132026`                           | `08/13/2026`  | dernière valeur |
+
+Les mêmes règles couvrent l'heure avec `showTime` (`08/12/2026 14:30`, et AM/PM en
+`hourFormat="12"`), le mois en `view="month"` (`07/2026`) et l'année en `view="year"` (4
+chiffres). En `range`, les deux dates se joignent par « - » au fil de la frappe. En `multiple`,
+ou avec un `parseDate` custom (format inconnu), le champ reste un texte libre, parsé au
+blur/Entrée. Un texte qui ne suit pas le format attendu (la sortie d'un `dateFormat` non
+numérique, par exemple) est lui aussi laissé tel quel.
 
 > **L'ordre des champs suit la locale résolue** (`locale` ou, à défaut, `LOCALE_ID`). En
 > `fr-FR` c'est **jj/mm/aaaa** ; en `en-US` c'est **mm/dd/yyyy** — l'auto-formatage suit le même
@@ -275,13 +274,13 @@ alimente le même modèle. Une entrée incomplète ou invalide revient à la der
 comme en mode `single`.
 
 - **`range`** : les deux dates dans le même champ, séparées par `" - "` — ex.
-  `"08/07/2026 - 18/07/2026"`. Bénéficie du même masque auto-"/" en direct qu'en `single` : les
-  deux dates, puis leur séparateur, se construisent au fil de la frappe. Tapées dans le désordre
+  `"08/07/2026 - 18/07/2026"`. Suit les mêmes [règles de frappe](#règles-de-frappe) qu'en
+  `single` : les deux dates, puis leur séparateur, se construisent au fil de la frappe. Tapées dans le désordre
   (fin avant début), elles sont réordonnées chronologiquement au commit, comme le ferait un
   second clic dans la grille.
 - **`multiple`** : une liste séparée par `", "` — ex. `"08/07/2026, 15/07/2026, 23/07/2026"`,
-  nombre de dates non borné. Pas de masque en direct ici — un nombre de dates non borné ne rentre
-  pas dans un masque à gabarit fixe : texte libre, parsé au **blur**/**Entrée** uniquement. Une
+  nombre de dates non borné. Pas d'aide à la frappe ici — un nombre de dates non borné ne
+  rentre pas dans un gabarit fixe : texte libre, parsé au **blur**/**Entrée** uniquement. Une
   date en double est supprimée (même règle que le clic qui bascule une case déjà sélectionnée).
 
 Dans les deux cas, un `parseDate` custom s'applique **par date individuelle** (chaque partie

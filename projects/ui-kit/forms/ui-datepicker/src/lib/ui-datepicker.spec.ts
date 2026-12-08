@@ -1,13 +1,12 @@
 /**
- * TestBed spec for `ui-datepicker`'s keyboard-entry masking (FSHSP-118), pattern from
+ * TestBed spec for `ui-datepicker`'s keyboard entry (FSHSP-118, FSHSP-289), pattern from
  * `ui-select.spec.ts`: native `input` events dispatched on the trigger's `<input>` — set value +
  * caret, dispatch, flush CD — mirroring a real keystroke.
  *
- * Covers: `hasValue()`-gated mask on/off (`single` and `range`), the `enforceBounds`/`dataEnd`
- * deletion fixes, re-arming the mask on a manual clear, the in-place-edit suspension and the
- * custom-`dateFormat` field order, which trigger clicks open the panel, the opening keys /
+ * Covers: the three typing rules of `typed-entry.ts` (`single` and `range`), the manual clear,
+ * the custom-`dateFormat` field order, which trigger clicks open the panel, the opening keys /
  * `showOnFocus`, and the month an empty field opens on (`defaultViewDate`, bounds). Not covered:
- * `multiple` (no live mask) or the format-hint derivation.
+ * `multiple` (plain text) or the format-hint derivation.
  *
  * The panel is rendered through a `cdkConnectedOverlay`, so once opened it lives in the global
  * overlay container under `document.body`, not in `fixture.nativeElement` — as in
@@ -302,108 +301,136 @@ async function typeInto(
   await fixture.whenStable();
 }
 
-/**
- * Types each character of `text` one at a time at the end of the field — the mask reacts
- * per-keystroke, not to a value set in one go, so a real user's sequential typing has to be
- * simulated as such rather than dispatching the final string directly. Using a plain digit
- * prefix at every step (rather than replaying the mask's own auto-inserted separators) is
- * equivalent: `extractMaskData` strips punctuation before the code under test ever sees it, and
- * the caret is always placed at the logical end of whatever's provided either way.
- */
-async function typeSequentially(
-  input: HTMLInputElement,
-  text: string,
-  fixture: ComponentFixture<unknown>,
-) {
-  for (let i = 1; i <= text.length; i++) {
-    await typeInto(input, text.slice(0, i), i, fixture);
+/** Types `keys` one at a time where the caret is, replacing the selection if any — the way a
+ *  keyboard does. The component may reshape the text after each one, so each key starts from
+ *  whatever the field shows by then. */
+async function typeKeys(input: HTMLInputElement, keys: string, fixture: ComponentFixture<unknown>) {
+  for (const key of keys) {
+    const v = input.value;
+    const start = input.selectionStart ?? v.length;
+    const end = input.selectionEnd ?? start;
+    await typeInto(input, v.slice(0, start) + key + v.slice(end), start + 1, fixture);
   }
 }
 
-describe('UiDatepicker — keyboard entry masking (FSHSP-118)', () => {
-  describe('mask on/off gated by hasValue (single mode)', () => {
-    it('auto-formats while constructing a date from an empty field', async () => {
+/** One Backspace at the caret (or on the selection). */
+async function backspace(input: HTMLInputElement, fixture: ComponentFixture<unknown>) {
+  const v = input.value;
+  const start = input.selectionStart ?? v.length;
+  const end = input.selectionEnd ?? start;
+  const from = start === end ? Math.max(0, start - 1) : start;
+  await typeInto(input, v.slice(0, from) + v.slice(end), from, fixture);
+}
+
+async function blur(input: HTMLInputElement, fixture: ComponentFixture<unknown>) {
+  input.dispatchEvent(new Event('blur'));
+  fixture.detectChanges();
+  await fixture.whenStable();
+}
+
+describe('UiDatepicker — keyboard entry (FSHSP-118, FSHSP-289)', () => {
+  describe('rule 1: the text is never rewritten, a separator comes with the next digit', () => {
+    it('keeps a single digit the day cannot start with', async () => {
       const { input, fixture } = await setup();
-      await typeSequentially(input, '08072026', fixture);
-      expect(input.value).toBe('08/07/2026');
+      // The old mask dropped it: no day starts with 8 (80 > 31).
+      await typeKeys(input, '8', fixture);
+      expect(input.value).toBe('8');
     });
 
-    it('does not auto-format once a value already exists — plain text editing instead', async () => {
-      const { input, fixture } = await setup(new Date(2026, 6, 8));
-      expect(input.value).toBe('08/07/2026');
-      // A single raw digit string, no slashes: if the mask were still on, it would reformat
-      // this into "01/01/1999". Off, it's echoed back verbatim — plain text editing.
-      await typeInto(input, '01011999', 8, fixture);
-      expect(input.value).toBe('01011999');
-    });
-  });
-
-  // Both fixes only ever engage in the masked branch, i.e. while hasValue() is still false —
-  // constructing a date from an empty field, never committed/blurred yet.
-  describe('enforceBounds / dataEnd deletion fixes', () => {
-    it('does not scramble digits across segments when deleting mid-string', async () => {
-      const { input, fixture } = await setup();
-      await typeSequentially(input, '08072026', fixture);
-      expect(input.value).toBe('08/07/2026');
-      // Forward-delete the leading '0' of the day (caret at position 0, browser already
-      // removed it): the residual stream "8072026" used to have its bounds check reject the
-      // leading '8' (no valid 1-31 day starts with it) and reassign month/year's digits to
-      // the wrong segment, producing "07/02/6" — day/month/year no longer matching anything
-      // the user typed. Then re-slicing the stream positionally still shifted them ("80/72/026",
-      // FSHSP-118). The edit isn't at the tail at all, so no re-derivation can be right: the
-      // mask steps aside and the text is left exactly as edited (FSHSP-179).
-      await typeInto(input, '8/07/2026', 0, fixture);
-      expect(input.value).toBe('8/07/2026');
+    it('keeps the separators the user types, and pads on blur', async () => {
+      const { input, fixture, host } = await setup();
+      // The old mask dropped the 8 and the slashes, then re-sliced the rest: "12/02/6".
+      await typeKeys(input, '8/12/2026', fixture);
+      expect(input.value).toBe('8/12/2026');
+      await blur(input, fixture);
+      expect(input.value).toBe('08/12/2026');
+      expect(host.control.value).toEqual(new Date(2026, 11, 8));
     });
 
-    it('does not get stuck backspacing through a completed segment', async () => {
+    it('adds no separator ahead of the caret', async () => {
       const { input, fixture } = await setup();
-      await typeSequentially(input, '20082020', fixture);
-      expect(input.value).toBe('20/08/2020');
+      await typeKeys(input, '08', fixture);
+      expect(input.value).toBe('08');
+      await typeKeys(input, '1', fixture);
+      expect(input.value).toBe('08/1');
+    });
 
-      // Regression: this exact sequence used to stall at "20/08/" — the auto-inserted "/"
-      // between month and year parked the caret just after itself, so the next Backspace
-      // deleted that decorative separator instead of a digit, and it was silently
-      // re-inserted next render (the field looked frozen one keystroke short of empty).
-      const expected = ['20/08/202', '20/08/20', '20/08/2', '20/08/', '20/0', '20/', '2', ''];
-      let caret = input.value.length;
-      for (const expectedValue of expected) {
-        const next = input.value.slice(0, caret - 1) + input.value.slice(caret);
-        await typeInto(input, next, caret - 1, fixture);
-        expect(input.value).toBe(expectedValue);
-        caret = input.selectionStart ?? input.value.length;
+    it('deletes one character per Backspace, separators included', async () => {
+      const { input, fixture } = await setup();
+      await typeKeys(input, '08122026', fixture);
+      expect(input.value).toBe('08/12/2026');
+      // The old mask re-inserted the "/" right after a Backspace removed it: stuck at "08/".
+      const expected = ['08/12/202', '08/12/20', '08/12/2', '08/12/', '08/12', '08/1', '08/', '08'];
+      for (const value of expected) {
+        await backspace(input, fixture);
+        expect(input.value).toBe(value);
       }
     });
   });
 
-  // FSHSP-179: two field-reported bugs, one per describe block below.
-  describe('editing a segment in place suspends the mask instead of shifting the rest', () => {
-    it('leaves the text as typed when a 2-digit month is replaced by one digit', async () => {
-      const { input, fixture } = await setup();
-      await typeSequentially(input, '08072026', fixture);
-      expect(input.value).toBe('08/07/2026');
-
-      // Select the month "07" and type "1" (the browser has already replaced the selection).
-      // The mask used to re-slice the whole digit stream positionally: "08/12/026" — the "2" of
-      // the year promoted into the month, the year down to 3 digits. Nothing the mask can derive
-      // from a flat stream is right here, so it steps aside for the rest of the entry.
-      await typeInto(input, '08/1/2026', 4, fixture);
-      expect(input.value).toBe('08/1/2026');
-
-      // Typing the month's second digit no longer re-formats either (the "2026" stays intact),
-      // and the completed date parses on blur.
-      await typeInto(input, '08/12/2026', 5, fixture);
+  describe('rule 2: every field keeps to its width', () => {
+    it('refuses a fifth year digit, even once the open panel has read the date', async () => {
+      const { input, fixture, host } = await setup();
+      await keydown(input, 'ArrowDown', fixture); // the live preview used to switch the mask off
+      await typeKeys(input, '081220261', fixture);
       expect(input.value).toBe('08/12/2026');
+      expect(host.control.value).toEqual(new Date(2026, 11, 8));
     });
 
-    it('re-arms the mask once the suspended field reads empty', async () => {
-      const { input, fixture } = await setup();
-      await typeSequentially(input, '08072026', fixture);
-      await typeInto(input, '08/1/2026', 4, fixture); // suspends the mask (in-place edit)
-      expect(input.value).toBe('08/1/2026');
+    it('refuses a fifth year digit on a date already committed', async () => {
+      const { input, fixture } = await setup(new Date(2026, 6, 8));
+      input.focus();
+      input.setSelectionRange(10, 10);
+      await typeKeys(input, '1', fixture);
+      expect(input.value).toBe('08/07/2026');
+    });
 
-      await typeInto(input, '', 0, fixture);
-      await typeSequentially(input, '20082020', fixture);
+    it('refuses a digit inside a full field, and leaves the caret where it was', async () => {
+      const { input, fixture } = await setup(new Date(2026, 6, 8));
+      input.focus();
+      input.setSelectionRange(5, 5); // right after the month "07"
+      await typeKeys(input, '3', fixture);
+      expect(input.value).toBe('08/07/2026');
+      expect(input.selectionStart).toBe(5);
+    });
+
+    it('replaces a field in place without shifting the others', async () => {
+      const { input, fixture, host } = await setup(new Date(2026, 6, 8));
+      input.focus();
+      input.setSelectionRange(3, 5); // the month "07"
+      await typeKeys(input, '1', fixture);
+      expect(input.value).toBe('08/1/2026');
+      await blur(input, fixture);
+      expect(input.value).toBe('08/01/2026');
+      expect(host.control.value).toEqual(new Date(2026, 0, 8));
+    });
+
+    it('formats a pasted run of digits', async () => {
+      const { input, fixture } = await setup();
+      await typeInto(input, '08122026', 8, fixture);
+      expect(input.value).toBe('08/12/2026');
+    });
+  });
+
+  describe('rule 3: values are only checked on blur', () => {
+    it('keeps an impossible month while typing, and reverts it on blur', async () => {
+      const { input, fixture, host } = await setup();
+      // The old mask dropped the 3 without a word: "08/1".
+      await typeKeys(input, '0813', fixture);
+      expect(input.value).toBe('08/13');
+      await typeKeys(input, '2026', fixture);
+      await blur(input, fixture);
+      expect(input.value).toBe('');
+      expect(host.control.value).toBeNull();
+    });
+  });
+
+  describe('a manual clear', () => {
+    it('clears the value at once, and the next date types the same way', async () => {
+      const { input, fixture, host } = await setup(new Date(2026, 6, 8));
+      await typeInto(input, '', 0, fixture); // no blur
+      expect(host.control.value).toBeNull();
+      await typeKeys(input, '20082020', fixture);
       expect(input.value).toBe('20/08/2020');
     });
   });
@@ -414,11 +441,9 @@ describe('UiDatepicker — keyboard entry masking (FSHSP-118)', () => {
       // The placeholder advertises the formatter's own day-first output…
       expect(input.placeholder).toBe('22/11/2023');
 
-      await typeSequentially(input, '08072026', fixture);
+      await typeKeys(input, '08072026', fixture);
       expect(input.value).toBe('08/07/2026');
-      input.dispatchEvent(new Event('blur'));
-      fixture.detectChanges();
-      await fixture.whenStable();
+      await blur(input, fixture);
 
       // …and the parser now agrees with it. Under the resolved `LOCALE_ID` (`en-US`, month-first)
       // this committed 7 August and redisplayed it day-first as "07/08/2026": day and month
@@ -429,22 +454,22 @@ describe('UiDatepicker — keyboard entry masking (FSHSP-118)', () => {
     });
   });
 
-  describe('mask re-arms once the field reads empty (no blur needed)', () => {
-    it('re-enables the auto-"/" mask immediately after a manual clear, before any blur', async () => {
-      const { input, fixture } = await setup(new Date(2026, 6, 8));
-      expect(input.value).toBe('08/07/2026');
+  describe('range mode follows the same rules', () => {
+    it('joins both dates with " - " as the digits come', async () => {
+      const { input, fixture } = await setupRange();
+      await typeKeys(input, '0807202618072026', fixture);
+      expect(input.value).toBe('08/07/2026 - 18/07/2026');
+    });
 
-      // Clear by hand — no blur/Enter dispatched anywhere in this test, and no clear cross
-      // either: the field just reads empty. Without this fix, hasValue() (and so the mask)
-      // would stay off until a real commit happened, e.g. on blur.
-      await typeInto(input, '', 0, fixture);
-      expect(input.value).toBe('');
-
-      await typeSequentially(input, '08072026', fixture);
-      expect(input.value).toBe('08/07/2026');
+    it('refuses a fifth year digit on a committed range (en dash display)', async () => {
+      const { input, fixture } = await setupRange([new Date(2026, 6, 8), new Date(2026, 6, 18)]);
+      expect(input.value).toBe('08/07/2026 – 18/07/2026');
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+      await typeKeys(input, '1', fixture);
+      expect(input.value).toBe('08/07/2026 – 18/07/2026');
     });
   });
-
   describe('which trigger clicks open the panel (FSHSP-180)', () => {
     it('does not open on a click in a typeable field — the icon and the keyboard do', async () => {
       const { fixture, input } = await setup();
@@ -479,25 +504,6 @@ describe('UiDatepicker — keyboard entry masking (FSHSP-118)', () => {
       const { fixture, trigger } = await setupHost(DatepickerNoIconHost);
       await click(trigger, fixture);
       expect(panel()).not.toBeNull();
-    });
-  });
-
-  // FSHSP-118 follow-up: `range` reuses the same live mask (own describe block, own host — it
-  // never applied before this, see `typingSlots`).
-  describe('range mode also gets the live auto-"/" mask (mask-engine follow-up)', () => {
-    it('auto-formats both dates, joined by " - ", while constructing a fresh range', async () => {
-      const { input, fixture } = await setupRange();
-      await typeSequentially(input, '0807202618072026', fixture);
-      expect(input.value).toBe('08/07/2026 - 18/07/2026');
-    });
-
-    it('does not auto-format once a complete range already exists — plain text instead', async () => {
-      const { input, fixture } = await setupRange([new Date(2026, 6, 8), new Date(2026, 6, 18)]);
-      expect(input.value).toBe('08/07/2026 – 18/07/2026'); // en dash: displayValue, not the mask
-      // Same probe as the single-mode equivalent above: a raw digit string, if the mask were
-      // still on, would get reformatted instead of echoed back verbatim.
-      await typeInto(input, '0101199901012000', 16, fixture);
-      expect(input.value).toBe('0101199901012000');
     });
   });
 

@@ -25,14 +25,7 @@ import { OverlayModule } from '@angular/cdk/overlay';
 import { dropdownOverlayPositions } from '@4sh/ui-kit/forms';
 import { CdkTrapFocus, FocusMonitor } from '@angular/cdk/a11y';
 import { BaseFormField, hasFocus } from '@4sh/ui-kit/forms';
-import {
-  autoFormatSegments,
-  buildMaskSlots,
-  caretForMask,
-  extractMaskData,
-  MaskBounds,
-  MaskSlot,
-} from '@4sh/ui-kit/forms';
+import { applyTypedEdit, DIGITS, LETTERS, TypingPart } from './typed-entry';
 import { UiInput, UiInputIconContext } from '@4sh/ui-kit/forms/ui-input';
 import { UiButton } from '@4sh/ui-kit/actions/ui-button';
 import { UiIcon } from '@4sh/ui-kit/base/ui-icon';
@@ -128,8 +121,8 @@ export interface DatepickerMonthPanel {
 
 let nextPanelUid = 0;
 
-/** Typed `range` separator (FSHSP-118: `"jj/mm/aaaa - jj/mm/aaaa"`) — placeholder, live mask,
- *  and `parseTypedMulti` splitting. A plain hyphen, distinct from the DISPLAYED en dash below —
+/** Typed `range` separator (FSHSP-118: `"jj/mm/aaaa - jj/mm/aaaa"`) — placeholder, typing
+ *  template and `parseTypedMulti` splitting. A plain hyphen, distinct from the DISPLAYED en dash below —
  *  reusing this one for display used to silently change the look of every non-typing consumer. */
 const RANGE_SEPARATOR = ' - ';
 /** Displayed (committed) `range` separator — unchanged since before typed entry existed. */
@@ -261,17 +254,16 @@ export class UiDatepicker extends BaseFormField<DatepickerValue> implements OnIn
    * (and no custom `dateFormat`), the value is displayed in a numeric locale format so it
    * round-trips with typing.
    *
-   * `single` gets the full experience: a live auto-"/" mask while constructing a date from an
-   * empty field (see `typingSlots`), free-form text editing otherwise — no live reformatting,
-   * parsed on blur/Enter. "Otherwise" covers both a value that already exists and an edit made
-   * inside the text being typed rather than at its tail: editing a segment in place, e.g. just
-   * the month, never shifts what follows (FSHSP-118, FSHSP-179).
+   * While typing (FSHSP-289), the text already in the field is never rewritten: a separator is
+   * added when the digit that needs it is typed (`08` stays `08`, `081` becomes `08/1`), each
+   * field keeps to its width (`2/2/4`, extra digits refused) and deletions are left alone.
+   * Values are only checked on blur/Enter. See `typed-entry.ts`.
    *
-   * `range`/`multiple` are typeable too (FSHSP-118), but always as plain text — no live mask,
-   * only parsed on blur/Enter: `"jj/mm/aaaa - jj/mm/aaaa"` for `range` (exactly two dates,
-   * reordered chronologically if typed backwards), `"jj/mm/aaaa, jj/mm/aaaa, ..."` for `multiple`
-   * (any count, duplicates collapsed) — see `parseTypedMulti`. The grid keeps working exactly as
-   * before either way; typing is a complement, not a replacement.
+   * `range` follows the same rules over `"jj/mm/aaaa - jj/mm/aaaa"` (exactly two dates, reordered
+   * chronologically if typed backwards). `multiple` is plain text, parsed on blur/Enter:
+   * `"jj/mm/aaaa, jj/mm/aaaa, ..."` (any count, duplicates collapsed) — see `parseTypedMulti`.
+   * The grid keeps working exactly as before either way; typing is a complement, not a
+   * replacement.
    *
    * A typeable field is a text field first: **a click in it no longer opens the panel**
    * (FSHSP-180) — the calendar icon, `↓` and the keyboard do. `allowInput="false"` (or
@@ -440,10 +432,6 @@ export class UiDatepicker extends BaseFormField<DatepickerValue> implements OnIn
   protected readonly minutes = signal(0);
   /** @ignore Raw text while the user edits the trigger (`allowInput`); `null` when not editing. */
   protected readonly typedValue = signal<string | null>(null);
-  /** @ignore Live mask given up on for the rest of the current entry, because the user edited
-   *  inside the text instead of appending at its tail (see `onTriggerInput`/`typingSlots`).
-   *  Lifted by any commit, and as soon as the field reads empty. */
-  private readonly maskSuspended = signal(false);
   /** @ignore Date-based source of truth for all calendar/selection logic; `modelValue`
    *  (inherited) only ever carries the public value (`Date` or ISO string per `valueType`),
    *  written in lockstep. */
@@ -477,7 +465,7 @@ export class UiDatepicker extends BaseFormField<DatepickerValue> implements OnIn
     (this.disabledDates() ?? []).map(normalizeDateInput).filter((d): d is Date => d !== null),
   );
   /** @ignore Not typeable: manual input off, read-only, or `timeOnly` (no bare-time parser).
-   *  `range`/`multiple` ARE typeable (FSHSP-118) — see `parseTypedMulti`/`typingSlots`. */
+   *  `range`/`multiple` ARE typeable (FSHSP-118) — see `parseTypedMulti`/`typingTemplate`. */
   protected readonly triggerReadonly = computed(
     () => this.readonly() || !this.allowInput() || this.timeOnly(),
   );
@@ -547,7 +535,7 @@ export class UiDatepicker extends BaseFormField<DatepickerValue> implements OnIn
    * {@link probeDate}. `null` when there is no custom formatter, or when its output isn't
    * numeric enough to tell (e.g. `"22 novembre 2023"`) — the locale order stands then.
    *
-   * The default parser and the live mask have to read the text back in the order the field
+   * The default parser and the typing template have to read the text back in the order the field
    * displays it, and a `dateFormat` is free to use a locale of its own: an `fr-FR` formatter
    * under an `en-US` `LOCALE_ID` displayed `"08/07/2026"` but parsed it month-first, so
    * finishing the entry silently swapped day and month (FSHSP-179).
@@ -567,7 +555,7 @@ export class UiDatepicker extends BaseFormField<DatepickerValue> implements OnIn
     if (new Set(probed.map(([, i]) => i)).size !== probed.length) return null;
     return probed.sort((a, b) => a[1] - b[1]).map(([field]) => field);
   });
-  /** @ignore Order of day/month/year driving numeric parsing, the live mask and the auto
+  /** @ignore Order of day/month/year driving numeric parsing, the typing template and the auto
    *  placeholder: what a custom `dateFormat` writes when that can be probed
    *  ({@link customFormatFieldOrder}), the resolved locale's own order otherwise. */
   private readonly dateFieldOrder = computed<DateField[]>(() => {
@@ -588,56 +576,38 @@ export class UiDatepicker extends BaseFormField<DatepickerValue> implements OnIn
     this.dateFieldOrder().filter((f) => (this.view() === 'month' ? f !== 'day' : true)),
   );
   /**
-   * @ignore Dynamic mask (day/month/year widths, `+` time if `showTime`, `+` a second date for
-   * `range`) driving the auto-"/"/":"/" - " formatting of the typeable trigger. `null` disables
-   * it: `triggerReadonly`, `view === 'year'` (free-form field), a custom `parseDate` (non-numeric
-   * format), `hasValue()`, or `multiple` (unbounded date count, no fixed template fits — plain
-   * text on blur/Enter instead, see `parseTypedMulti`).
-   *
-   * `hasValue()`: re-deriving the mask from the raw digit stream only works for *constructing* a
-   * value from nothing, not editing one in place (day/month re-validate arbitrary residual digits
-   * after any edit — see `onTriggerInput`). So it's off once a value exists — plain text instead,
-   * parsed on blur/Enter — and re-arms the moment the field reads empty (`onTriggerInput` commits
-   * the clear right there, not just on blur, so `hasValue()` actually flips before the next key).
-   *
-   * `maskSuspended()`: the same limitation, hit before any value exists — an edit made *inside*
-   * the text being typed rather than at its tail (see `onTriggerInput`).
+   * @ignore What the typeable trigger expects, field by field (see `typed-entry.ts`): the date
+   * fields in `dateFieldOrder`, `+` the time if `showTime`, `+` a second date for `range`.
+   * `null` leaves the field as plain text, parsed on blur/Enter: `triggerReadonly`, a custom
+   * `parseDate` (its format is unknown), or `multiple` (unbounded date count, no fixed template
+   * fits — see `parseTypedMulti`).
    */
-  private readonly typingSlots = computed<MaskSlot[] | null>(() => {
+  private readonly typingTemplate = computed<TypingPart[] | null>(() => {
     const mode = this.selectionMode();
-    if (
-      this.triggerReadonly() ||
-      this.view() === 'year' ||
-      this.parseDate() ||
-      this.hasValue() ||
-      this.maskSuspended() ||
-      (mode !== 'single' && mode !== 'range')
-    )
+    if (this.triggerReadonly() || this.parseDate() || (mode !== 'single' && mode !== 'range'))
       return null;
-    const widths = { day: '99', month: '99', year: '9999' } as const;
-    const bounds: Record<DateField, MaskBounds | null> = {
-      day: { min: 1, max: 31 },
-      month: { min: 1, max: 12 },
-      year: null,
-    };
-    const fields = this.activeFields();
-    let mask = fields.map((f) => widths[f]).join('/');
-    const segmentBounds: (MaskBounds | null)[] = fields.map((f) => bounds[f]);
+    const widths: Record<DateField, number> = { day: 2, month: 2, year: 4 };
+    const field = (width: number, accepts = DIGITS): TypingPart => ({
+      kind: 'field',
+      width,
+      accepts,
+    });
+    const literal = (text: string, alt?: string): TypingPart => ({ kind: 'literal', text, alt });
+    const fields: DateField[] = this.view() === 'year' ? ['year'] : this.activeFields();
+    const date = fields.flatMap((f, i) =>
+      i === 0 ? [field(widths[f])] : [literal('/'), field(widths[f])],
+    );
 
-    if (mode === 'single' && this.showTime() && this.view() === 'date') {
-      mask += this.hourFormat() === '12' ? ' 99:99 aa' : ' 99:99';
-      segmentBounds.push(this.hourFormat() === '12' ? { min: 1, max: 12 } : { min: 0, max: 23 }, {
-        min: 0,
-        max: 59,
-      });
-    }
     if (mode === 'range') {
-      // Second date, same widths/bounds, joined by the literal typing separator — no `showTime`
-      // support here (typed `range` is always `startOfDay`, see `parseTypedMulti`).
-      mask += RANGE_SEPARATOR + fields.map((f) => widths[f]).join('/');
-      segmentBounds.push(...fields.map((f) => bounds[f]));
+      // Typed with a hyphen, displayed with an en dash once committed: both are read back.
+      // No `showTime` here (typed `range` is always `startOfDay`, see `parseTypedMulti`).
+      return [...date, literal(RANGE_SEPARATOR, RANGE_DISPLAY_SEPARATOR), ...date];
     }
-    return buildMaskSlots(mask, segmentBounds);
+    if (this.showTime() && this.view() === 'date') {
+      date.push(literal(' '), field(2), literal(':'), field(2));
+      if (this.hourFormat() === '12') date.push(literal(' '), field(2, LETTERS));
+    }
+    return date;
   });
   /** @ignore The panel is visible. */
   protected readonly showPanel = computed(() => this.inline() || this.panelOpen());
@@ -1096,9 +1066,7 @@ export class UiDatepicker extends BaseFormField<DatepickerValue> implements OnIn
    * On a typeable field it does NOT (FSHSP-180). The panel is an overlay with a permanent
    * backdrop, so an open panel swallows every further click on the field: the first click
    * placed the caret, the next one lost focus without moving it — correcting a single segment
-   * with the mouse was impossible. Opening also live-commits the typed text through
-   * `previewTyped`, which disarms the auto-"/" mask mid-entry (see `typingSlots`). The icon,
-   * `↓` and typing are unaffected.
+   * with the mouse was impossible. The icon, `↓` and typing are unaffected.
    */
   private readonly openOnTriggerClick = computed(
     () => this.triggerReadonly() || !this.showIcon() || this.showOnFocus(),
@@ -1177,9 +1145,10 @@ export class UiDatepicker extends BaseFormField<DatepickerValue> implements OnIn
   }
 
   /**
-   * @ignore Track the raw text as the user types; live-preview the open panel. When a typing
-   * mask applies (see `typingSlots`), auto-insert "/" as soon as a segment is complete (same
-   * pattern as a card-expiry field) and reposition the caret accordingly.
+   * @ignore Track the raw text as the user types; live-preview the open panel. With a typing
+   * template (see `typingTemplate`), each edit goes through `applyTypedEdit`: the separator is
+   * added with the digit that needs it, a character past a full field is refused, deletions pass
+   * as they are. A refused edit puts the previous text (and the caret) back.
    */
   protected onTriggerInput(value: string): void {
     if (this.triggerReadonly()) return;
@@ -1192,81 +1161,29 @@ export class UiDatepicker extends BaseFormField<DatepickerValue> implements OnIn
       el.value = this.displayValue();
       return;
     }
-    const slots = this.typingSlots();
-    if (!slots) {
-      this.typedValue.set(value);
-      // The mask is off because a value already exists, or an in-place edit suspended it (see
-      // `typingSlots`) — but the field was just emptied by hand, with no blur/Enter to go through
-      // `commitTyped`'s own clear. Commit it right here instead of waiting for a commit that may
-      // never come: `hasValue()` flips to `false` for real and the suspension lifts, so
-      // `typingSlots()` re-arms the mask on the very next keystroke, for whatever fresh date
-      // comes next (FSHSP-118).
-      if (!value.trim()) {
-        this.maskSuspended.set(false);
-        if (this.hasValue()) this.clear();
+    const template = this.typingTemplate();
+    // What was shown before this edit: the typed text, or a committed date's display.
+    const prev = this.displayValue();
+    const text = template ? applyTypedEdit(prev, value, template) : value;
+    if (text === null) {
+      if (el) {
+        // The binding wouldn't restore it: `displayValue` hasn't changed.
+        const caret = (el.selectionStart ?? value.length) - (value.length - prev.length);
+        el.value = prev;
+        el.setSelectionRange(caret, caret);
       }
-      if (this.panelOpen()) this.previewTyped();
       return;
     }
-    const caret = el?.selectionStart ?? value.length;
-    // Number of data characters located BEFORE the caret (stable anchor, same trick as ui-input-mask).
-    const dataBeforeCaret = extractMaskData(value.slice(0, caret)).length;
-    const newData = extractMaskData(value);
-    // Editing INSIDE the text (data still sits after the caret) rather than appending at its
-    // tail: the mask can only re-derive the whole field from one flat digit stream, so re-running
-    // it here re-slices every following segment by however much this edit grew or shrank —
-    // replacing the month "07" with a single "1" turned "08/07/2026" into "08/12/026", the year
-    // silently losing a digit (FSHSP-179). Give the mask up for the rest of the entry instead —
-    // exactly what `allowInput` already promises once a value exists: plain text, parsed on
-    // blur/Enter. For the rest of the entry, not just this keystroke: the digits still to come
-    // belong to the segment being fixed, and re-arming under the caret would shift them again.
-    if (dataBeforeCaret < newData.length) {
-      this.maskSuspended.set(true);
-      this.typedValue.set(value);
-      if (this.panelOpen()) this.previewTyped();
-      return;
-    }
-    // A deletion (Backspace/Delete/selection-clear) leaves only ALREADY-valid digits behind —
-    // re-running the bounds check against them (meant to reject a just-typed invalid leading
-    // digit, e.g. "8" can't start a 1-31 day) can instead skip a still-valid residual one and
-    // misalign every segment after it (FSHSP-118: only the year, which carries no bound, always
-    // survived editing untouched). Comparing data lengths (not `event.inputType`, unavailable
-    // here) distinguishes typing/pasting (grows or holds, still bounds-checked) from deleting
-    // (shrinks, bounds-checked only up to the final blur/Enter parse — see `finalizeParsed`).
-    // Baseline is `displayValue()` (what's actually shown before this edit — typed text OR a
-    // calendar-committed date, `typedValue` alone would miss the latter), read before any
-    // signal write below still reflects the state.
-    const enforceBounds = newData.length >= extractMaskData(this.displayValue()).length;
-    const { text, tokenIndices, dataEnd } = autoFormatSegments(slots, newData, { enforceBounds });
-    this.typedValue.set(text);
-    if (el) {
+    if (el && text !== value) {
+      // Only an insertion at the end of the text is ever reshaped: the caret goes back there.
       el.value = text;
-      // A deletion (!enforceBounds) whose caret sat at/past all remaining data (editing at the
-      // tail, by far the common case — see `enforceBounds` above) always lands on `dataEnd`,
-      // never on `caretForMask`'s result: that function answers "where's the next slot to type
-      // INTO", which for a just-emptied segment is the position right after its
-      // eagerly-auto-inserted trailing separator — landing there makes the very next Backspace
-      // delete that decorative separator (silently re-inserted next render) instead of the
-      // segment's last digit, so deleting looks stuck one keystroke short forever (FSHSP-118).
-      // A mid-string deletion (more data still sits after the caret) falls back to the normal
-      // computation unchanged — still an approximation (see the class doc), just not this trap.
-      const atTail = dataBeforeCaret >= newData.length;
-      const pos =
-        !enforceBounds && atTail ? dataEnd : caretForMask(tokenIndices, dataBeforeCaret, dataEnd);
-      el.setSelectionRange(pos, pos);
+      el.setSelectionRange(text.length, text.length);
     }
+    this.typedValue.set(text);
+    // Emptied by hand: commit the clear right away rather than waiting for a blur/Enter that may
+    // never come (FSHSP-118).
+    if (!text.trim() && this.hasValue()) this.clear();
     if (this.panelOpen()) this.previewTyped();
-  }
-
-  /** @ignore Whether `text` already has its time portion too, when `showTime` requires one.
-   *  `previewTyped` needs this: without it, `hasValue()` (and the mask) flipped off the moment
-   *  day/month/year were typed, before a single time digit — the next digit then glued onto the
-   *  year with no mask to insert "HH:MM" (FSHSP-118). `commitTyped` doesn't use this: a date typed
-   *  and blurred without a time is still a legitimate commit (time defaults to the steppers). */
-  private hasCompleteTimeIfNeeded(text: string): boolean {
-    if (!this.showTime() || this.view() !== 'date') return true;
-    const groups = text.match(/\d+/g) ?? [];
-    return groups.length >= this.activeFields().length + 2;
   }
 
   /**
@@ -1276,7 +1193,6 @@ export class UiDatepicker extends BaseFormField<DatepickerValue> implements OnIn
   private previewTyped(): void {
     const raw = this.typedValue();
     if (raw === null || !raw.trim()) return;
-    if (this.selectionMode() === 'single' && !this.hasCompleteTimeIfNeeded(raw.trim())) return;
     const picked = this.parseTypedValue(raw.trim(), true);
     if (!picked) return;
     const first = Array.isArray(picked) ? picked[0] : picked;
@@ -1366,9 +1282,6 @@ export class UiDatepicker extends BaseFormField<DatepickerValue> implements OnIn
     if (this.triggerReadonly()) return;
     const raw = this.typedValue();
     if (raw === null) return; // untouched
-    // Parsed, cleared or reverted, this commit ends the current entry: re-arm the live mask for
-    // the next one (`commit` does it too, for the paths that go through it).
-    this.maskSuspended.set(false);
     const text = raw.trim();
     if (!text) {
       this.typedValue.set(null);
@@ -1998,7 +1911,6 @@ export class UiDatepicker extends BaseFormField<DatepickerValue> implements OnIn
    *  `Date`/`Date[]`/`null` exactly as before — the ISO contract lives entirely in this method. */
   private commit(value: DatepickerDateValue): void {
     this.typedValue.set(null); // any committed value re-formats the trigger
-    this.maskSuspended.set(false); // …and re-arms the live mask (see `typingSlots`)
     this.internalValue.set(value ?? null);
     const external = this.toExternalValue(value ?? null);
     this.modelValue.set(external ?? undefined);
