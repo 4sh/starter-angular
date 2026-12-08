@@ -16,6 +16,8 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-08
+
 ### Added
 
 - **`ui-datepicker` : erreur de validation `invalidDate`** (FSHSP-290). Une date tapée qui
