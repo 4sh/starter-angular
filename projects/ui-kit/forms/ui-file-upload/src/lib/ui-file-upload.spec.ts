@@ -6,6 +6,8 @@
  */
 import { Component, reflectComponentType, signal, Type, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { UiTooltip } from '@4sh/ui-kit/informative/ui-tooltip';
 import { describe, expect, it } from 'vitest';
 import { UiFileUpload } from './ui-file-upload';
 import { UiFileUploadItem } from './ui-file-upload-item';
@@ -14,6 +16,7 @@ import {
   formatFileSize,
   storedUploadFile,
   UiFileSizeUnit,
+  UiFileUploadItemActionLabels,
   UiFileUploadItemIcons,
   UiStoredFile,
   UiUploadErrorEvent,
@@ -68,6 +71,8 @@ class UploadHost {
       [retryable]="retryable()"
       [replaceable]="replaceable()"
       [icons]="icons()"
+      [actionLabels]="actionLabels()"
+      [removeAriaLabel]="removeAriaLabel()"
       [fileActionsTemplate]="actions"
       (openRequest)="opened.push($event)"
       (removeRequest)="removed.push($event)"
@@ -85,6 +90,8 @@ class ListHost {
   readonly sizeUnit = signal<UiFileSizeUnit>('byte');
   readonly cancelable = signal(true);
   readonly icons = signal<Partial<UiFileUploadItemIcons>>({});
+  readonly actionLabels = signal<Partial<UiFileUploadItemActionLabels>>({});
+  readonly removeAriaLabel = signal('Supprimer le fichier');
   readonly canceled: UiUploadFile[] = [];
   readonly retryable = signal(false);
   readonly retried: UiUploadFile[] = [];
@@ -454,6 +461,51 @@ describe('UiFileUploadItem — an action per stage (FSHSP-282)', () => {
     expect(names.some((c) => c.includes('fa-file-circle-check'))).toBe(true);
     expect(names.some((c) => c.includes('fa-xmark'))).toBe(true);
     expect(names.some((c) => c.includes('fa-trash'))).toBe(false);
+  });
+});
+
+// --- Tooltips of the row actions (FSHSP-291) -------------------------------
+describe('UiFileUploadItem — a tooltip on each action (FSHSP-291)', () => {
+  const uploading: UiUploadFile = {
+    id: 'up-1',
+    name: 'envoi.pdf',
+    size: 40,
+    type: '',
+    status: 'uploading',
+    progress: 30,
+  };
+  const failed: UiUploadFile = { ...uploading, id: 'up-2', status: 'error' };
+  /** Tooltip text of every action button, in DOM order. */
+  const tooltips = (fixture: ComponentFixture<unknown>) =>
+    fixture.debugElement
+      .queryAll(By.directive(UiTooltip))
+      .filter((de) => de.nativeElement.classList.contains('ui-file-upload-item-action'))
+      .map((de) => de.injector.get(UiTooltip).content());
+
+  it('shows the label of each action, without the file name', async () => {
+    const { fixture, host } = await setupList([uploading, failed, storedUploadFile(CONTRACT)]);
+    host.retryable.set(true);
+    host.replaceable.set(true);
+    await flush(fixture);
+    expect(tooltips(fixture)).toEqual([
+      "Annuler l'envoi",
+      "Réessayer l'envoi",
+      'Supprimer le fichier',
+      'Remplacer le fichier',
+      'Supprimer le fichier',
+    ]);
+  });
+
+  it('takes its text from actionLabels and removeAriaLabel, like the accessible names', async () => {
+    const { fixture, host } = await setupList([failed]);
+    host.retryable.set(true);
+    host.actionLabels.set({ retry: 'Relancer' });
+    host.removeAriaLabel.set('Retirer');
+    await flush(fixture);
+    expect(tooltips(fixture)).toEqual(['Relancer', 'Retirer']);
+    expect(
+      query(fixture, '.ui-file-upload-item-action').map((b) => b.getAttribute('aria-label')),
+    ).toEqual(['Relancer : envoi.pdf', 'Retirer : envoi.pdf']);
   });
 });
 

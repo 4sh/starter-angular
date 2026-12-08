@@ -96,7 +96,7 @@ const meta: Meta<UiFileUploadItem> = {
     actionLabels: {
       control: false,
       description:
-        "Noms accessibles des boutons d'action autres que la corbeille, par action, en carte partielle (texte brut : le nom du fichier est ajouté). Par défaut : `cancel` = « Annuler l'envoi », `retry` = « Réessayer l'envoi », `replace` = « Remplacer le fichier ».",
+        "Libellés des boutons d'action autres que la corbeille, par action, en carte partielle : infobulle telle quelle, nom accessible suivi du nom du fichier. Par défaut : `cancel` = « Annuler l'envoi », `retry` = « Réessayer l'envoi », `replace` = « Remplacer le fichier ».",
       table: {
         type: { summary: 'Partial<UiFileUploadItemActionLabels>' },
         defaultValue: { summary: '{}' },
@@ -126,7 +126,7 @@ const meta: Meta<UiFileUploadItem> = {
     removeAriaLabel: {
       control: false,
       description:
-        'Nom accessible du bouton de suppression (texte brut : le nom du fichier est ajouté dans le template).',
+        'Libellé du bouton de suppression : infobulle telle quelle, nom accessible suivi du nom du fichier.',
       table: { type: { summary: 'string' }, defaultValue: { summary: '"Supprimer le fichier"' } },
     },
     failedLabel: {
@@ -278,6 +278,20 @@ export const CustomIcons: Story = {
   args: {
     file: sample('contrat-signe.pdf', 1_258_291, 'completed'),
     icons: { completed: 'file-circle-check', remove: 'xmark' },
+  },
+};
+
+/**
+ * Libellés des actions (`actionLabels`, carte partielle, et `removeAriaLabel`) : ils donnent
+ * l'infobulle de chaque bouton, au survol comme au focus, et son nom accessible, suivi du nom du
+ * fichier.
+ */
+export const CustomLabels: Story = {
+  args: {
+    retryable: true,
+    file: sample('releve-bancaire.pdf', 2_097_152, 'error', { error: 'Erreur réseau' }),
+    actionLabels: { retry: 'Relancer le téléversement' },
+    removeAriaLabel: 'Retirer de la liste',
   },
 };
 

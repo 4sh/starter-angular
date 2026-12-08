@@ -23,6 +23,10 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
   sa raison — `incomplete`, `invalid` ou `unavailable` — et le texte saisi. Les types
   `DatepickerInvalidDate` et `DatepickerInvalidDateReason` sont exportés. Les messages restent à
   l'application, via `errorText`.
+- **`ui-file-upload-item` et `-list` : infobulle sur les boutons d'action** (FSHSP-291).
+  Annuler, réessayer, remplacer et supprimer affichent leur libellé au survol et au focus
+  clavier (`ui-tooltip`). Le texte vient de `actionLabels` et `removeAriaLabel`, déjà
+  utilisés pour les noms accessibles : rien de plus à configurer ni à traduire.
 
 ### Changed
 
@@ -45,6 +49,10 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
   (`8/12/2026` donnait `12/02/6`). Le séparateur arrive désormais avec le chiffre suivant
   (`08` puis `1` → `08/1`), chaque segment garde sa taille, et les valeurs ne sont vérifiées
   qu'au blur et sur Entrée.
+- **`ui-file-upload-item` : les boutons d'action réagissent au survol** (FSHSP-291). La couleur
+  de survol avait la même valeur qu'au repos : rien ne bougeait. Le bouton prend maintenant un
+  fond (`--form-high-surface-hover`), réglable par le hook
+  `--ui-file-upload-item-action-surface-hover`.
 
 ## [0.19.0] - 2026-12-04
 

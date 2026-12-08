@@ -27,8 +27,9 @@ file d'attente). Elle empile une ligne
   `replaceRequest` : l'application fait choisir le nouveau fichier (`choose()` de la zone) et
   ne retire l'ancien qu'à la réussite de l'envoi (voir « Fichier unique » sur
   [ui-file-upload](?path=/docs/components-ui-forms-ui-file-upload--docs)).
-- `icons` et `actionLabels` règlent les icônes et les noms accessibles des boutons des lignes
-  (cartes partielles).
+- `icons` et `actionLabels` règlent les icônes et les libellés des boutons des lignes (cartes
+  partielles). Chaque libellé s'affiche en infobulle sur son bouton et, suivi du nom du fichier,
+  en donne le nom accessible ; `removeAriaLabel` fait de même pour la corbeille.
 - `showProgress` à faux retire le pourcentage et la barre des envois en cours, quand
   l'application ne connaît pas leur progression (voir
   [ui-file-upload-item](?path=/docs/components-ui-forms-ui-file-upload-item--docs)).
