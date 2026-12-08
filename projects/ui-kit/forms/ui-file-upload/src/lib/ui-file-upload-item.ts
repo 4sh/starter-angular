@@ -2,6 +2,7 @@ import { booleanAttribute, Component, computed, input, output } from '@angular/c
 import { UiIcon, UiIconSize } from '@4sh/ui-kit/base/ui-icon';
 import { UiProgressBar } from '@4sh/ui-kit/informative/ui-progress-bar';
 import { UiSpinner } from '@4sh/ui-kit/informative/ui-spinner';
+import { UiTooltip } from '@4sh/ui-kit/informative/ui-tooltip';
 import {
   formatFileSize,
   UI_FILE_UPLOAD_ITEM_ACTION_LABELS,
@@ -33,7 +34,7 @@ export type UiFileUploadItemSize = 'default' | 'small';
  */
 @Component({
   selector: 'ui-file-upload-item',
-  imports: [UiIcon, UiProgressBar, UiSpinner],
+  imports: [UiIcon, UiProgressBar, UiSpinner, UiTooltip],
   templateUrl: './ui-file-upload-item.html',
   styleUrl: './ui-file-upload-item.scss',
 })
@@ -66,9 +67,9 @@ export class UiFileUploadItem {
   showProgress = input(true, { transform: booleanAttribute });
   /** Accessible name of the file name button (`openable`) — `{0}` is the file name. */
   openLabel = input<string>('Ouvrir {0}');
-  /** Accessible name of the remove button (raw text — the file name is appended in the template). */
+  /** Tooltip of the remove button, and its accessible name with the file name appended. */
   removeAriaLabel = input<string>('Supprimer le fichier');
-  /** Accessible names of the other action buttons, by action (raw text, the file name is appended): a partial map. */
+  /** Tooltips of the other action buttons, by action, and their accessible names with the file name appended: a partial map. */
   actionLabels = input<Partial<UiFileUploadItemActionLabels>>({});
   /** Fallback error text when the file carries no message. */
   failedLabel = input<string>('Échec');
@@ -149,12 +150,19 @@ export class UiFileUploadItem {
     }
   });
 
+  /** @ignore Tooltips of the action buttons: the action alone, the file name is on the row. */
+  protected readonly actionTooltips = computed(() => ({
+    ...UI_FILE_UPLOAD_ITEM_ACTION_LABELS,
+    ...this.actionLabels(),
+    remove: this.removeAriaLabel(),
+  }));
+
   /** @ignore Accessible names of the action buttons, file name appended. */
   protected readonly actionAriaLabels = computed(() => {
-    const labels = { ...UI_FILE_UPLOAD_ITEM_ACTION_LABELS, ...this.actionLabels() };
+    const labels = this.actionTooltips();
     const name = this.file().name;
     return {
-      remove: `${this.removeAriaLabel()} : ${name}`,
+      remove: `${labels.remove} : ${name}`,
       cancel: `${labels.cancel} : ${name}`,
       retry: `${labels.retry} : ${name}`,
       replace: `${labels.replace} : ${name}`,

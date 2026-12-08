@@ -59,9 +59,9 @@ export class UiFileUploadList {
   totalLabel = input<string>('{0} fichiers · {1}');
   /** Accessible name of a file name button (`openable`) — `{0}` is the file name. */
   openLabel = input<string>('Ouvrir {0}');
-  /** Accessible name of a remove button (raw text — the file name is appended). */
+  /** Tooltip of a remove button, and its accessible name with the file name appended. */
   removeAriaLabel = input<string>('Supprimer le fichier');
-  /** Accessible names of the rows' other action buttons, by action (raw text, the file name is appended). */
+  /** Tooltips of the rows' other action buttons, by action, and their accessible names with the file name appended. */
   actionLabels = input<Partial<UiFileUploadItemActionLabels>>({});
   /** Fallback error text when a failed file carries no message. */
   failedLabel = input<string>('Échec');

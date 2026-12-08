@@ -163,7 +163,12 @@ $progress-color: var(--ui-file-upload-item-progress-color, var(--global-text-def
     line-height: 0;
     @include utils.control-transition(background-color, color);
 
-    &:hover { color: var(--ui-file-upload-item-action-color-hover, var(--global-text-default)); } /// Couleur des boutons d'action au survol.
+    // The colour alone never showed (same value at rest and on hover). The ghost-button surface
+    // (actions-lowghost) is near-white on a white row: the row's own hover surface is visible.
+    &:hover {
+      background-color: var(--ui-file-upload-item-action-surface-hover, var(--form-high-surface-hover)); /// Fond des boutons d'action au survol.
+      color: var(--ui-file-upload-item-action-color-hover, var(--global-text-default));                 /// Couleur des boutons d'action au survol.
+    }
     &:focus-visible {
       outline: none;
       box-shadow: 0 0 0 $focus-ring-width var(--ui-file-upload-item-action-focus-ring-color, var(--form-high-stroke-focused)); /// Couleur de l'anneau de focus des boutons d'action.

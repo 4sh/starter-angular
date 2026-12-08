@@ -37,6 +37,7 @@
       type="button"
       class="ui-file-upload-item-action _cancel"
       [attr.aria-label]="actionAriaLabels().cancel"
+      [uiTooltip]="actionTooltips().cancel"
       (click)="onCancel()"
     >
       <ui-icon [name]="resolvedIcons().cancel" [size]="iconSize()" />
@@ -48,6 +49,7 @@
       type="button"
       class="ui-file-upload-item-action _retry"
       [attr.aria-label]="actionAriaLabels().retry"
+      [uiTooltip]="actionTooltips().retry"
       (click)="onRetry()"
     >
       <ui-icon [name]="resolvedIcons().retry" [size]="iconSize()" />
@@ -59,6 +61,7 @@
       type="button"
       class="ui-file-upload-item-action _replace"
       [attr.aria-label]="actionAriaLabels().replace"
+      [uiTooltip]="actionTooltips().replace"
       (click)="onReplace()"
     >
       <ui-icon [name]="resolvedIcons().replace" [size]="iconSize()" />
@@ -70,6 +73,7 @@
       type="button"
       class="ui-file-upload-item-action _remove"
       [attr.aria-label]="actionAriaLabels().remove"
+      [uiTooltip]="actionTooltips().remove"
       (click)="onRemove()"
     >
       <ui-icon [name]="resolvedIcons().remove" [size]="iconSize()" />

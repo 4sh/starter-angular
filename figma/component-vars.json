@@ -10,8 +10,8 @@
         "Mode 1"
       ],
       "counts": {
-        "tokens": 1439,
-        "alias": 1281,
+        "tokens": 1440,
+        "alias": 1282,
         "literal": 158,
         "skipped": 82,
         "derivedDescriptions": 223
@@ -13368,6 +13368,29 @@
           },
           "com.4sh.ui-kit": {
             "cssVar": "--ui-file-upload-item-action-radius",
+            "component": "ui-file-upload-item",
+            "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
+            "descriptionSource": "scss"
+          }
+        }
+      },
+      "surface-hover": {
+        "$value": "{semantics.form.high.surface.hover}",
+        "$type": "color",
+        "$description": "Fond des boutons d'action au survol.",
+        "$extensions": {
+          "com.figma": {
+            "resolvedType": "COLOR",
+            "scopes": [
+              "FRAME_FILL",
+              "SHAPE_FILL"
+            ],
+            "codeSyntax": {
+              "WEB": "var(--ui-file-upload-item-action-surface-hover)"
+            }
+          },
+          "com.4sh.ui-kit": {
+            "cssVar": "--ui-file-upload-item-action-surface-hover",
             "component": "ui-file-upload-item",
             "entryPoint": "@4sh/ui-kit/forms/ui-file-upload",
             "descriptionSource": "scss"

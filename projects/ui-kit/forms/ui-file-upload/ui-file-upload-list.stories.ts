@@ -115,7 +115,7 @@ const meta: Meta<UiFileUploadList> = {
     actionLabels: {
       control: false,
       description:
-        "Noms accessibles des boutons d'action autres que la corbeille, par action, en carte partielle (texte brut : le nom du fichier est ajouté). Par défaut : `cancel` = « Annuler l'envoi », `retry` = « Réessayer l'envoi », `replace` = « Remplacer le fichier ».",
+        "Libellés des boutons d'action autres que la corbeille, par action, en carte partielle : infobulle telle quelle, nom accessible suivi du nom du fichier. Par défaut : `cancel` = « Annuler l'envoi », `retry` = « Réessayer l'envoi », `replace` = « Remplacer le fichier ».",
       table: {
         type: { summary: 'Partial<UiFileUploadItemActionLabels>' },
         defaultValue: { summary: '{}' },
@@ -159,7 +159,7 @@ const meta: Meta<UiFileUploadList> = {
     removeAriaLabel: {
       control: false,
       description:
-        "Nom accessible d'un bouton de suppression (texte brut : le nom du fichier est ajouté).",
+        "Libellé d'un bouton de suppression : infobulle telle quelle, nom accessible suivi du nom du fichier.",
       table: { type: { summary: 'string' }, defaultValue: { summary: '"Supprimer le fichier"' } },
     },
     failedLabel: {

@@ -32,8 +32,14 @@ La ligne choisit son bouton d'après le statut du fichier :
 | `pending` | corbeille | `removeRequest` | `removable` |
 
 À `[cancelable]="false"`, la corbeille reste pendant l'envoi. Les icônes (`icons` : icône de
-tête par statut, boutons) et les noms accessibles des boutons (`actionLabels`) se règlent par
-une carte partielle : seul ce qui est fourni remplace la valeur par défaut.
+tête par statut, boutons) et les libellés des boutons (`actionLabels`) se règlent par une carte
+partielle : seul ce qui est fourni remplace la valeur par défaut.
+
+Chaque bouton d'action affiche son libellé en infobulle
+([ui-tooltip](?path=/docs/components-ui-informative-ui-tooltip--docs)), au survol comme au
+focus clavier : `actionLabels` pour annuler, réessayer et remplacer, `removeAriaLabel` pour la
+corbeille. Le même texte, suivi du nom du fichier, donne le nom accessible du bouton : il n'y a
+qu'un libellé à traduire par action.
 
 <Canvas of={ItemStories.Default} />
 
@@ -72,6 +78,7 @@ NG02824 tant que l'application n'a pas ajouté `withXhr()` à `provideHttpClient
 <Canvas of={ItemStories.Openable} />
 <Canvas of={ItemStories.Replaceable} />
 <Canvas of={ItemStories.CustomIcons} />
+<Canvas of={ItemStories.CustomLabels} />
 
 ## Accessibilité
 
@@ -85,7 +92,7 @@ NG02824 tant que l'application n'a pas ajouté `withXhr()` à `provideHttpClient
   <tbody>
     <tr>
       <td><strong>Actions</strong></td>
-      <td>Vrais <code>&lt;button&gt;</code> dont l'<code>aria-label</code> inclut le nom du fichier (<code>removeAriaLabel</code>, <code>actionLabels</code>). La croix et la corbeille ne coexistent pas : le nom accessible dit toujours l'effet du bouton présent.</td>
+      <td>Vrais <code>&lt;button&gt;</code> dont l'<code>aria-label</code> inclut le nom du fichier (<code>removeAriaLabel</code>, <code>actionLabels</code>). La croix et la corbeille ne coexistent pas : le nom accessible dit toujours l'effet du bouton présent. L'infobulle (même libellé, sans le nom du fichier) s'ouvre aussi au focus clavier, se ferme avec Échap, et est reliée au bouton par <code>aria-describedby</code>.</td>
     </tr>
     <tr>
       <td><strong>Nom cliquable</strong></td>

@@ -61,8 +61,9 @@ export const UI_FILE_UPLOAD_ITEM_ICONS: UiFileUploadItemIcons = {
 };
 
 /**
- * Accessible names of a row's action buttons, by action — raw text, the file name is appended
- * (as with `removeAriaLabel`). An input takes a partial map: an action left out keeps its default.
+ * Labels of a row's action buttons, by action: the tooltip as is, the accessible name with the
+ * file name appended (as with `removeAriaLabel`). An input takes a partial map: an action left out
+ * keeps its default.
  */
 export interface UiFileUploadItemActionLabels {
   /** Cancel button, while the file is checked or uploaded. */
@@ -73,7 +74,7 @@ export interface UiFileUploadItemActionLabels {
   replace: string;
 }
 
-/** Default accessible names of a row's action buttons. */
+/** Default labels of a row's action buttons. */
 export const UI_FILE_UPLOAD_ITEM_ACTION_LABELS: UiFileUploadItemActionLabels = {
   cancel: "Annuler l'envoi",
   retry: "Réessayer l'envoi",
