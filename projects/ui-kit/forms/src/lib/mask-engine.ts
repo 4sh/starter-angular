@@ -1,6 +1,5 @@
 /**
- * Pure masking engine shared by `ui-input-mask` and `ui-datepicker` (auto-formatting the typed
- * date). Same precedent as `overlay-positions.ts` in this folder: framework-free functions, no
+ * Pure masking engine of `ui-input-mask`. Same precedent as `overlay-positions.ts` in this folder: framework-free functions, no
  * class/Directive/Component, reusable by any form component that needs literal-inserting input
  * masking. Extracted from `ui-input-mask.ts` — behavior is a byte-for-byte copy, only `this.mask()`
  * /`this.ranges()`/`this.slotChar()` become explicit parameters.
@@ -160,8 +159,11 @@ export function caretForMask(tokenIndices: number[], n: number, length: number):
  * Auto-format-as-you-type variant of {@link applyMaskTemplate}: inserts a literal separator as
  * soon as the segment right before it is complete, without ever padding unfilled positions with
  * a filler character (unlike `applyMaskTemplate`, meant for a field that displays the full
- * template at rest). Used by `ui-datepicker`'s typeable trigger to auto-insert "/" as digits are
- * typed, the same way a card-expiry field auto-inserts its "/".
+ * template at rest).
+ *
+ * @deprecated No longer used by the kit: `ui-datepicker` stopped re-deriving the whole field from
+ * its digits on every keystroke (FSHSP-289), which is what made its separators impossible to
+ * delete. Kept for consumers that import it; to be removed in a later minor.
  */
 export function autoFormatSegments(
   slots: MaskSlot[],
